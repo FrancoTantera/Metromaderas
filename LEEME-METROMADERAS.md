@@ -12,8 +12,17 @@ versión 0.4.2, con lo del taller agregado encima.
     los pone en la plantilla de Metromaderas (en la ventana de impresión: *Guardar como PDF*).
   - *Guardar en Clientes* suma el presupuesto a la ficha del cliente: cuánto gastó y cuántos m² de
     placa y de laca lleva consumidos. Se exporta a planilla (CSV para Excel) y a copia de seguridad.
-  - Todo se guarda en esta PC, en `working-files\metromaderas`. Lo ven todas las computadoras que
-    abren la dirección de esta PC. Conviene copiar esa carpeta (o bajar la copia de seguridad) cada tanto.
+  - Todo se guarda en esta PC, en `working-files\metromaderas`. Conviene copiar esa carpeta (o bajar
+    la copia de seguridad) cada tanto.
+  - **Contraseña de presupuestos** (Ajustes → Contraseña de presupuestos): con ella puesta, el personal
+    ve Pedido, Placas y Ajustes sin precios; Presupuesto, Clientes y los precios quedan para quien entra
+    con 🔒 Presupuestos. La sesión dura 12 horas o hasta «Salir de presupuestos». Si se olvida la
+    contraseña, se borra el archivo `working-files\metromaderas\clave.json`.
+  - **Varias PCs**: `Iniciar Lamina Metromaderas (Windows).bat` atiende sólo a la PC donde se abre. Para
+    que entren las demás PCs del taller, abrí en la PC principal
+    `Iniciar Lamina Metromaderas - red del taller (Windows).bat`: muestra la dirección
+    (`http://192.168.x.x:8000/admin`) que se escribe en las otras. Windows puede preguntar por el
+    firewall: permití el acceso en redes privadas.
 - **Diseño CNC** (`http://localhost:8000`): Lamina, con el **Mueble paramétrico** en *Technique*:
   medidas, fondo, techo, zócalo, divisiones, estantes, puertas y unión tarugo, minifix, confirmat o
   **Genifix** (todo de cara, sin agujeros de canto).

@@ -28,7 +28,7 @@ DELETE /api/library/<file>[?size=&mtime=] → {removed}: with size and mtime, on
 """
 
 from __future__ import annotations
-import base64, contextlib, errno, hashlib, io, ipaddress, itertools, json, os, pathlib, re, shutil, stat, sys, tempfile, threading, time, zipfile
+import asyncio, base64, contextlib, errno, hashlib, io, ipaddress, itertools, json, os, pathlib, re, shutil, stat, sys, tempfile, threading, time, zipfile
 from typing import Literal
 from fastapi import Depends, FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -232,32 +232,129 @@ MM_DATA = pathlib.Path("working-files", "metromaderas").resolve()
 MM_KEYS = ("cfg", "projs", "estado", "clientes", "presus")
 
 
+# Presupuestos y clientes, con contraseña: sin ella (el personal) no se leen ni se escriben, y de los trabajos se
+# quita el presupuesto. Mientras no haya contraseña puesta, entra cualquiera, como antes.
+MM_PRIVADO = ("clientes", "presus")
+MM_SESIONES: set[str] = set()                          # en memoria: al reiniciar Lamina hay que volver a entrar
+
+
+def _mm_clave() -> dict | None:
+    f = MM_DATA / "clave.json"
+    return json.loads(f.read_text()) if f.exists() else None
+
+
+def _mm_hash(clave: str, sal: str) -> str:
+    return hashlib.pbkdf2_hmac("sha256", clave.encode(), bytes.fromhex(sal), 200_000).hex()
+
+
+def _mm_admin(request: Request) -> bool:
+    return _mm_clave() is None or request.cookies.get("mm_s", "") in MM_SESIONES
+
+
+def _mm_bien(clave: str) -> bool:
+    import hmac
+    c = _mm_clave()
+    return c is not None and hmac.compare_digest(_mm_hash(clave, c["sal"]), c["hash"])
+
+
+def _mm_leer(key: str):
+    f = MM_DATA / f"{key}.json"
+    return json.loads(f.read_bytes()) if f.exists() else None
+
+
+def _mm_escribir(key: str, data):
+    MM_DATA.mkdir(parents=True, exist_ok=True)
+    f = MM_DATA / f"{key}.json"
+    if f.exists():                                      # una copia del anterior, por si algo sale mal
+        shutil.copyfile(f, f.with_suffix(".bak"))
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False))
+    os.replace(tmp, f)
+
+
 @app.get("/api/mm/ping")
 def mm_ping():
     return {"ok": True}
 
 
+@app.get("/api/mm/acceso")
+def mm_acceso(request: Request):
+    return {"clave": _mm_clave() is not None, "admin": _mm_admin(request)}
+
+
+@app.post("/api/mm/entrar")
+async def mm_entrar(request: Request):
+    clave = str((await request.json()).get("clave", ""))
+    if not _mm_bien(clave):
+        await asyncio.sleep(1.5)                        # adivinar de a muchas no sirve
+        raise HTTPException(403, "Contraseña incorrecta")
+    tok = base64.urlsafe_b64encode(os.urandom(24)).decode()
+    MM_SESIONES.add(tok)
+    r = Response(b'{"ok":true}', media_type="application/json")
+    r.set_cookie("mm_s", tok, httponly=True, samesite="strict", max_age=12 * 3600)
+    return r
+
+
+@app.post("/api/mm/salir")
+def mm_salir(request: Request):
+    MM_SESIONES.discard(request.cookies.get("mm_s", ""))
+    r = Response(b'{"ok":true}', media_type="application/json")
+    r.delete_cookie("mm_s")
+    return r
+
+
+@app.post("/api/mm/clave")
+async def mm_clave(request: Request):
+    """Poner, cambiar o sacar la contraseña (nueva vacía = sin contraseña). Si ya hay una, pide la actual."""
+    b = await request.json()
+    if _mm_clave() is not None and not (_mm_admin(request) and _mm_bien(str(b.get("actual", "")))):
+        await asyncio.sleep(1.5)
+        raise HTTPException(403, "La contraseña actual no es correcta")
+    nueva = str(b.get("nueva", ""))
+    f = MM_DATA / "clave.json"
+    MM_SESIONES.clear()
+    if not nueva:
+        f.unlink(missing_ok=True)
+        return {"ok": True, "clave": False}
+    if len(nueva) < 4:
+        raise HTTPException(400, "La contraseña tiene que tener al menos 4 caracteres")
+    sal = os.urandom(16).hex()
+    MM_DATA.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({"sal": sal, "hash": _mm_hash(nueva, sal)}))
+    tok = base64.urlsafe_b64encode(os.urandom(24)).decode()
+    MM_SESIONES.add(tok)                                # quien la pone queda adentro
+    r = Response(b'{"ok":true,"clave":true}', media_type="application/json")
+    r.set_cookie("mm_s", tok, httponly=True, samesite="strict", max_age=12 * 3600)
+    return r
+
+
 @app.get("/api/mm/{key}")
-def mm_get(key: str):
+def mm_get(key: str, request: Request):
     if key not in MM_KEYS:
         raise HTTPException(404, "no existe")
-    f = MM_DATA / f"{key}.json"
-    return Response(f.read_bytes() if f.exists() else b"null", media_type="application/json")
+    admin = _mm_admin(request)
+    if key in MM_PRIVADO and not admin:
+        raise HTTPException(403, "Hace falta la contraseña de presupuestos")
+    data = _mm_leer(key)
+    if key == "projs" and not admin and isinstance(data, dict):
+        data = {k: {**v, "doc": None} for k, v in data.items()}   # el trabajo sí, su presupuesto no
+    return data
 
 
 @app.put("/api/mm/{key}")
 async def mm_put(key: str, request: Request):
     if key not in MM_KEYS:
         raise HTTPException(404, "no existe")
-    body = await request.body()
-    json.loads(body)                                   # sólo JSON válido
-    MM_DATA.mkdir(parents=True, exist_ok=True)
-    f = MM_DATA / f"{key}.json"
-    if f.exists():                                      # una copia del anterior, por si algo sale mal
-        shutil.copyfile(f, f.with_suffix(".bak"))
-    tmp = f.with_suffix(".tmp")
-    tmp.write_bytes(body)
-    os.replace(tmp, f)
+    admin = _mm_admin(request)
+    if key in MM_PRIVADO and not admin:
+        raise HTTPException(403, "Hace falta la contraseña de presupuestos")
+    data = json.loads(await request.body())
+    if key == "projs" and not admin and isinstance(data, dict):
+        antes = _mm_leer("projs") or {}                 # el personal no ve los presupuestos: se conservan los guardados
+        for k, v in data.items():
+            if isinstance(v, dict):
+                v["doc"] = (antes.get(k) or {}).get("doc")
+    _mm_escribir(key, data)
     return {"ok": True}
 
 
@@ -917,6 +1014,8 @@ def main():
     import argparse, uvicorn, webbrowser
     ap = argparse.ArgumentParser(prog="lamina3d", description="Lamina on this computer, at http://localhost:PORT")
     ap.add_argument("--port", type=int, default=8000)
-    port = ap.parse_args().port
+    ap.add_argument("--red", action="store_true", help="Metromaderas: atender también a las otras PCs de la red del taller")
+    a = ap.parse_args()
+    port = a.port
     threading.Timer(1, webbrowser.open, [f"http://localhost:{port}"]).start()
-    uvicorn.run(app, port=port)
+    uvicorn.run(app, host="0.0.0.0" if a.red else "127.0.0.1", port=port)

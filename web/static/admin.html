@@ -132,6 +132,9 @@ details.code>summary{cursor:pointer;font:500 15px Jost;color:var(--or);margin-to
 .pd{position:relative;width:calc(576 * var(--u));height:calc(1024 * var(--u));background:#fff;color:#333;font-family:"Plus Jakarta Sans",sans-serif;overflow:hidden;color-scheme:light}
 .pd .iso{fill:#ff931e}.pd i{display:block}
 #printDoc{display:none}
+body.personal .tabs a[href="#presupuesto"],body.personal .tabs a[href="#clientes"],body.personal .kpis div:last-child,body.personal .priv{display:none!important}
+body.personal .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+#bLock[hidden]{display:none}.lockov .panel{width:min(420px,100%)}#lkErr{color:#ffb4a0;min-height:1.4em;font-size:14px;margin:6px 0 0}
 .cliK{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border-radius:10px;overflow:hidden;margin:0 0 16px}
 .cliK div{background:var(--panel);padding:12px 14px}.cliK b{display:block;font:700 clamp(20px,2.4vw,28px)/1.1 "Nunito Sans";white-space:nowrap}.cliK span{font:400 13.5px Jost;color:var(--muted)}
 table.cli tr.open td{border-bottom:0;color:var(--or)}.clrow>td{background:var(--bg);padding:14px}
@@ -149,6 +152,7 @@ table.cli tr.open td{border-bottom:0;color:var(--or)}.clrow>td{background:var(--
     <input data-fk="proj|nombre" id="pNom" aria-label="Nombre del trabajo" placeholder="Nombre del trabajo">
     <input data-fk="proj|cliente" id="pCli" aria-label="Cliente" placeholder="Cliente" list="cliList" autocomplete="off"><datalist id="cliList"></datalist>
     <button id="bProy">Mis trabajos</button>
+    <button id="bLock" hidden></button>
     <p id="saveSt">Guardando en este navegador</p>
   </div>
   <nav class="tabs" aria-label="Pasos">
@@ -193,6 +197,8 @@ table.cli tr.open td{border-bottom:0;color:var(--or)}.clrow>td{background:var(--
 <section class="view" id="v-ajustes"><div id="ajustes" class="stack2"></div></section>
 </main>
 <div class="ov" id="ov"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="ovT"><h2 id="ovT">Mis trabajos</h2><div class="row" style="margin-top:0"><button class="pri" id="bNuevo">Trabajo nuevo</button><button id="bDup">Duplicar el actual</button><button id="ovX">Cerrar</button></div><div class="plist" id="plist"></div></div></div>
+<div class="ov lockov" id="ovL"><form class="panel" role="dialog" aria-modal="true" aria-labelledby="lkT" id="lkF"><h2 id="lkT">Presupuestos y clientes</h2><p class="sub">Escribí la contraseña de administración.</p>
+<input type="password" id="lkIn" autocomplete="current-password" aria-label="Contraseña"><p id="lkErr" role="alert"></p><div class="row"><button class="pri" type="submit">Entrar</button><button type="button" id="lkX">Cancelar</button></div></form></div>
 <div id="toast" role="status"></div>
 <div id="printDoc"></div>
 <script>
@@ -382,7 +388,7 @@ function compute(){const N=nest(),progs=[];
  const L=laca(),c=cfg.cnc,min=progs.reduce((a,p)=>a+p.S.prog.min,0);
  const placas=N.groups.map(g=>({g,cant:g.sheets.length,costo:g.sheets.length*n(g.mat.precio)}));
  const lines=[...placas.map(p=>({d:`${p.g.mat.nombre}: ${p.cant} placa${p.cant>1?'s':''} ${p.g.mat.largo}×${p.g.mat.ancho}`,v:p.costo})),
-  {d:`Mecanizado CNC: ${fmtMin(min)} a ${money(c.costoHora)}/h`,v:min/60*n(c.costoHora)},
+  {d:`Mecanizado CNC: ${fmtMin(min)} a ${money(c.costoHora)}/h`,cli:'Mecanizado CNC',v:min/60*n(c.costoHora)},
   ...L.fins.map(o=>({d:`Laqueado ${o.f.nombre}: ${num(o.m2)} m²`,v:o.cMat+o.cCab})),
   ...proj.extras.map(e=>({d:e.desc||'Extra',v:n(e.monto)}))];
  const sub=lines.reduce((a,l)=>a+l.v,0),gan=sub*n(c.ganancia)/100,neto=sub+gan,iva=neto*n(c.iva)/100;
@@ -407,7 +413,7 @@ const chk=(fk,v)=>`<input type="checkbox" data-fk="${fk}"${v?' checked':''} aria
 const matOpts=()=>cfg.materials.map(m=>[m.id,m.nombre]);
 const finOpts=()=>[['','—'],...cfg.finishes.map(f=>[f.id,f.nombre])];
 const toolOpts=(f)=>cfg.tools.filter(f||(()=>true)).map(t=>[t.t,`T${t.t} ${t.nombre}`]);
-function etab(list,cols,rows){return`<div class="scroll"><table class="et"><thead><tr>${cols.map(c=>`<th>${c.l}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${cols.map(c=>{const fk=`${list}|${i}|${c.k}`;return`<td>${c.t==='sel'?sel(fk,r[c.k],c.o(),c.num):c.t==='chk'?chk(fk,r[c.k]):inp(fk,r[c.k],c.t==='n',c.cls||'',c.l)}</td>`}).join('')}<td><button class="x" data-del="${list}|${i}" aria-label="Borrar fila">✕</button></td></tr>`).join('')}</tbody></table></div>`}
+function etab(list,cols,rows){cols=cols.filter(c=>!c.priv||ROL.admin);return`<div class="scroll"><table class="et"><thead><tr>${cols.map(c=>`<th>${c.l}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${cols.map(c=>{const fk=`${list}|${i}|${c.k}`;return`<td>${c.t==='sel'?sel(fk,r[c.k],c.o(),c.num):c.t==='chk'?chk(fk,r[c.k]):inp(fk,r[c.k],c.t==='n',c.cls||'',c.l)}</td>`}).join('')}<td><button class="x" data-del="${list}|${i}" aria-label="Borrar fila">✕</button></td></tr>`).join('')}</tbody></table></div>`}
 
 const LQ=p=>String(p.caras)+(p.cantos?'c':'');
 const LQO=[['0','Sin laca'],['1','1 cara'],['1c','1 cara + cantos'],['2','2 caras'],['2c','2 caras + cantos']];
@@ -428,7 +434,7 @@ function rPiezas(){$('#ejemplo').textContent=proj.ejemplo?'Esto es un ejemplo co
 function rPlacas(){const tp=!!rPlacas.tp;let h=`<div class="row" style="margin:0 0 4px;justify-content:space-between"><p class="hint" style="margin:0">Las placas que hay que comprar para este trabajo. El corte y el código G los prepara Diseño CNC.</p><label class="row" style="margin:0;font:400 14px Jost"><input type="checkbox" id="showTp"${tp?' checked':''}> Ver recorrido de la fresa</label></div>`;
  if(R.N.orphan.length)h+=`<div class="warn">Piezas con un material que ya no existe: ${esc(R.N.orphan.join(', '))}.</div>`;
  for(const g of R.N.groups){const i=cfg.materials.indexOf(g.mat),u=g.sheets.reduce((a,S)=>a+S.used,0)/Math.max(1,g.sheets.length);
-  h+=`<div class="matbar"><h3>${esc(g.mat.nombre)}: ${g.sheets.length} placa${g.sheets.length>1?'s':''}</h3><label>Medida ${inp(`materials|${i}|largo`,g.mat.largo,1,'','Largo')} × ${inp(`materials|${i}|ancho`,g.mat.ancho,1,'','Ancho')}</label><span class="tag">${num(u*100,0)} % aprovechado</span><span class="tag">${money(g.sheets.length*n(g.mat.precio))}</span></div>`;
+  h+=`<div class="matbar"><h3>${esc(g.mat.nombre)}: ${g.sheets.length} placa${g.sheets.length>1?'s':''}</h3><label>Medida ${inp(`materials|${i}|largo`,g.mat.largo,1,'','Largo')} × ${inp(`materials|${i}|ancho`,g.mat.ancho,1,'','Ancho')}</label><span class="tag">${num(u*100,0)} % aprovechado</span><span class="tag priv">${money(g.sheets.length*n(g.mat.precio))}</span></div>`;
   if(g.fail.length)h+=`<div class="warn">No entran en la placa: ${esc(g.fail.join(', '))}. Agrandá la medida de la placa o revisá la pieza.</div>`;
   h+=`<div class="sheets">${g.sheets.map((S,k)=>{const key=g.mat.id+'-'+(k+1);return`<div class="sc"><header><b>Placa ${k+1}</b><span>${S.placed.length} piezas · ${num(S.used*100,0)} % · ${fmtMin(S.prog.min)}</span></header>${sheetSvg(S,g.mat,tp)}</div>`}).join('')}</div>`}
  $('#placas').innerHTML=R.N.groups.length?h:'<p class="empty">Cuando haya piezas, acá ves cómo entran en las placas y descargás el corte.</p>'}
@@ -437,7 +443,7 @@ function lacaHtml(){const L=R.L;if(!L.rows.length)return'<p class="muted">Ningun
  <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Terminación</th><th class="num">m²</th><th class="num">Litros</th><th class="num">Laca</th><th class="num">Cabina</th></tr></thead><tbody>${L.fins.map(o=>`<tr><td>${esc(o.f.nombre)} · ${o.f.manos} manos</td><td class="num">${num(o.m2)}</td><td class="num">${num(o.L,1)}</td><td class="num">${money(o.cMat)}</td><td class="num">${money(o.cCab)}</td></tr>`).join('')}</tbody></table></div>
  <p class="hint">m² = caras × ancho × alto, más perímetro × espesor si se laquean los cantos. Litros = m² × manos ÷ rendimiento.</p>`}
 function clientText(){const k=1+n(cfg.cnc.ganancia)/100,ls=R.lines.filter(l=>l.v>0);
- return[`PRESUPUESTO METROMADERAS: ${proj.nombre}`,proj.cliente?`Cliente: ${proj.cliente}`:'',new Date().toLocaleDateString('es-AR'),'',...ls.map(l=>`• ${l.d.replace(/ a \S+ \S+\/h$/,'')}: ${money(l.v*k)}`),'',n(cfg.cnc.iva)?`Subtotal: ${money(R.neto)}\nIVA ${cfg.cnc.iva} %: ${money(R.iva)}`:'',`TOTAL: ${money(R.total)}`].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n')}
+ return[`PRESUPUESTO METROMADERAS: ${proj.nombre}`,proj.cliente?`Cliente: ${proj.cliente}`:'',new Date().toLocaleDateString('es-AR'),'',...ls.map(l=>`• ${l.cli||l.d}: ${money(l.v*k)}`),'',n(cfg.cnc.iva)?`Subtotal: ${money(R.neto)}\nIVA ${cfg.cnc.iva} %: ${money(R.iva)}`:'',`TOTAL: ${money(R.total)}`].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n')}
 function rPres(){const c=cfg.cnc;$('#pres').innerHTML=`<div class="qgrid"><div class="panel"><h2>${esc(proj.nombre)}${proj.cliente?' · '+esc(proj.cliente):''}</h2><p class="sub">Precio final para el cliente</p><div class="big">${money(R.total)}</div>
  <div class="scroll"><table><tbody>${R.lines.map(l=>`<tr><td>${esc(l.d)}</td><td class="num">${money(l.v)}</td></tr>`).join('')}
  <tr class="tot"><td>Costo</td><td class="num">${money(R.sub)}</td></tr><tr><td>Ganancia ${num(c.ganancia)} %</td><td class="num">${money(R.gan)}</td></tr>${n(c.iva)?`<tr><td>IVA ${num(c.iva)} %</td><td class="num">${money(R.iva)}</td></tr>`:''}<tr class="tot g"><td>Total</td><td class="num">${money(R.total)}</td></tr></tbody></table></div>
@@ -448,19 +454,19 @@ function rPres(){const c=cfg.cnc;$('#pres').innerHTML=`<div class="qgrid"><div c
 function rAjustes(){const c=cfg.cnc,f=(k,l,o)=>`<label>${l}${o?sel('cnc|'+k,c[k],o[0],o[1]):inp('cnc|'+k,c[k],1)}</label>`,fr=[toolOpts(t=>t.tipo!=='broca'),1];
  const sec=(id,t,s,body)=>`<details class="panel" data-sec="${id}"${openSec.has(id)?' open':''}><summary><div><h2>${t}</h2><p class="sub">${s}</p></div></summary>${body}</details>`;
  $('#ajustes').innerHTML=
- sec('placas','Placas y precios','Medida y precio de la placa que comprás.',`${etab('materials',[{k:'nombre',l:'Material',cls:'w'},{k:'esp',l:'Espesor',t:'n'},{k:'largo',l:'Largo',t:'n'},{k:'ancho',l:'Ancho',t:'n'},{k:'precio',l:'Precio placa',t:'n'}],cfg.materials)}<div class="row"><button data-add="materials">+ Material</button><button data-catupd="1">Actualizar precios desde el catálogo</button></div>
+ sec('placas','Placas y precios','Medida y precio de la placa que comprás.',`${etab('materials',[{k:'nombre',l:'Material',cls:'w'},{k:'esp',l:'Espesor',t:'n'},{k:'largo',l:'Largo',t:'n'},{k:'ancho',l:'Ancho',t:'n'},{k:'precio',l:'Precio placa',t:'n',priv:1}],cfg.materials)}<div class="row"><button data-add="materials">+ Material</button><button data-catupd="1" class="priv">Actualizar precios desde el catálogo</button></div>
   <details class="code" id="catBox"${CAT.open?' open':''}><summary>Catálogo de San Francisco: placas Faplac y Egger</summary>
    <div class="row"><input id="catQ" type="search" placeholder="Buscar: blanco, nogal, nature, hidro…" aria-label="Buscar en el catálogo" value="${esc(CAT.q)}" style="max-width:320px">
    <select id="catMarca" aria-label="Marca" style="width:auto"><option value="">Faplac y Egger</option>${['Faplac','Egger'].map(m=>`<option${CAT.marca===m?' selected':''}>${m}</option>`).join('')}</select>
    <select id="catEsp" aria-label="Espesor" style="width:auto"><option value="">Todos los espesores</option>${[3,5.5,9,12,15,18,25,38].map(e=>`<option value="${e}"${String(CAT.esp)===String(e)?' selected':''}>${num(e)} mm</option>`).join('')}</select>
    <label class="row" style="margin:0;font:400 14px Jost;color:var(--muted)"><input type="checkbox" id="catStock"${CAT.stock?' checked':''}> solo con stock</label></div>
    <div id="catList"></div></details>
-  <div class="set" style="margin-top:16px">${f('costoHora','Hora de router ($)')}<label>Moneda${inp('cnc|moneda',c.moneda)}</label></div>`)+
- sec('laca','Laca','Precio de cabina por m² y de la laca por litro.',`${etab('finishes',[{k:'nombre',l:'Terminación',cls:'w'},{k:'precioM2',l:'Cabina $/m²',t:'n'},{k:'precioL',l:'Laca $/litro',t:'n'},{k:'rend',l:'Rinde m²/l',t:'n'},{k:'manos',l:'Manos',t:'n'}],cfg.finishes)}<div class="row"><button data-add="finishes">+ Terminación</button></div>`)+
+  <div class="set" style="margin-top:16px">${ROL.admin?f('costoHora','Hora de router ($)'):''}<label>Moneda${inp('cnc|moneda',c.moneda)}</label></div>`)+
+ sec('laca','Laca','Precio de cabina por m² y de la laca por litro.',`${etab('finishes',[{k:'nombre',l:'Terminación',cls:'w'},{k:'precioM2',l:'Cabina $/m²',t:'n',priv:1},{k:'precioL',l:'Laca $/litro',t:'n',priv:1},{k:'rend',l:'Rinde m²/l',t:'n'},{k:'manos',l:'Manos',t:'n'}],cfg.finishes)}<div class="row"><button data-add="finishes">+ Terminación</button></div>`)+
  sec('herr','Herramientas','Las fresas y brocas del cargador automático (T = posición).',`${etab('tools',[{k:'t',l:'T',t:'n'},{k:'nombre',l:'Nombre',cls:'w'},{k:'tipo',l:'Tipo',t:'sel',o:()=>[['fresa','Fresa'],['broca','Broca']]},{k:'d',l:'Ø mm',t:'n'},{k:'rpm',l:'RPM',t:'n'},{k:'fxy',l:'Avance',t:'n'},{k:'fz',l:'Bajada',t:'n'},{k:'paso',l:'Prof. por pasada',t:'n'},{k:'so',l:'Solape %',t:'n'}],cfg.tools)}<div class="row"><button data-add="tools">+ Herramienta</button></div>
   <div class="set" style="margin-top:16px">${f('herrPerfil','Fresa para el contorno',fr)}${f('herrCajeado','Fresa para cajeados y agujeros',fr)}${f('herrRanura','Fresa para ranuras',fr)}</div>`)+
- sec('doc','Presupuesto para el cliente','Lo que trae cada presupuesto nuevo.',`<div class="set"><label>Validez${inp('dcfg|validez',cfg.doc.validez)}</label><label>Último Nº usado${inp('dcfg|ultimo',cfg.doc.ultimo,1)}</label></div>
-  <div class="doced"><label class="col">Observaciones y/o condiciones<textarea data-fk="dcfg|obs" rows="3" lang="es" spellcheck="true">${esc(cfg.doc.obs)}</textarea></label><label class="col">Forma de pago<textarea data-fk="dcfg|pago" rows="2" lang="es" spellcheck="true">${esc(cfg.doc.pago)}</textarea></label></div>`)+
+ (ROL.admin?claveSec(sec):'')+(!ROL.admin?'':sec('doc','Presupuesto para el cliente','Lo que trae cada presupuesto nuevo.',`<div class="set"><label>Validez${inp('dcfg|validez',cfg.doc.validez)}</label><label>Último Nº usado${inp('dcfg|ultimo',cfg.doc.ultimo,1)}</label></div>
+  <div class="doced"><label class="col">Observaciones y/o condiciones<textarea data-fk="dcfg|obs" rows="3" lang="es" spellcheck="true">${esc(cfg.doc.obs)}</textarea></label><label class="col">Forma de pago<textarea data-fk="dcfg|pago" rows="2" lang="es" spellcheck="true">${esc(cfg.doc.pago)}</textarea></label></div>`))+
  sec('herrajes','Herrajes (Häfele · Blum · Genifix)','Las medidas estándar de los herrajes que más usan.',`${etab('herrajes',[{k:'marca',l:'Marca'},{k:'nombre',l:'Herraje',cls:'w'},{k:'uso',l:'Uso'},{k:'medidas',l:'Medidas',cls:'w'}],cfg.herrajes)}<div class="row"><button data-add="herrajes">+ Herraje</button></div><p class="hint">Medidas típicas de catálogo: verificá con la ficha del modelo exacto que compran.</p>`)+
  sec('corte','Corte','Puentes, separación y referencias de la máquina.',`<div class="set"><label>Dejar puentes${sel('puentes|on',c.puentes.on?'1':'',[['1','Sí'],['','No']])}</label><label>Puentes por lado largo${inp('puentes|cant',c.puentes.cant,1)}</label><label>Ancho del puente mm${inp('puentes|ancho',c.puentes.ancho,1)}</label><label>Alto del puente mm${inp('puentes|alto',c.puentes.alto,1)}</label>
   ${f('sep','Separación entre piezas mm')}${f('margen','Margen del borde de placa mm')}${f('sobrepaso','Pasar de la placa mm')}${f('zSeg','Altura segura Z mm')}
@@ -489,7 +495,7 @@ const findCli=nombre=>{const k=String(nombre||'').trim().toLowerCase();return k?
 const docItems=d=>d.items.filter(x=>x.d.trim()||n(x.v));
 function docData(){const d=proj.doc,c=findCli(proj.cliente),it=clone(docItems(d));
  return{nro:d.nro,fecha:d.fecha,validez:d.validez,cliente:proj.cliente,tel:d.tel||c?.tel||'',proyecto:proj.nombre,items:it,obs:d.obs,pago:d.pago,total:it.reduce((a,x)=>a+n(x.v),0)}}
-function fillFromCalc(){const k=1+n(cfg.cnc.ganancia)/100,it=R.lines.filter(l=>l.v>0).map(l=>({d:l.d.replace(/ a \S+ \S+\/h$/,''),c:'',v:Math.round(l.v*k)}));
+function fillFromCalc(){const k=1+n(cfg.cnc.ganancia)/100,it=R.lines.filter(l=>l.v>0).map(l=>({d:l.cli||l.d,c:'',v:Math.round(l.v*k)}));
  if(n(cfg.cnc.iva))it.push({d:`IVA ${num(cfg.cnc.iva)} %`,c:'',v:Math.round(R.iva)});return it}
 function parseLibre(t){return t.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>{let v=0,c='';
   const mv=/(?:[-–:]\s*)?\$?\s*(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)\s*(?:pesos)?\s*$/i.exec(s);
@@ -574,7 +580,7 @@ async function corregir(){const d=proj.doc,f=[];d.items.forEach(x=>x.d.trim()&&f
 /* ---------- clientes ---------- */
 const DB={clientes:{},presus:{}};let PROJS={};const ESTADOS=[['enviado','Enviado'],['aprobado','Aprobado'],['rechazado','Rechazado']];
 const CL={q:'',open:new Set(),cuenta:'aprobado'};
-function saveDB(){ls.set('mm_clientes',DB.clientes);ls.set('mm_presus',DB.presus);srvPut('clientes',DB.clientes);srvPut('presus',DB.presus);rCliList()}
+function saveDB(){if(SRV.ok){if(ROL.admin){srvPut('clientes',DB.clientes);srvPut('presus',DB.presus)}}else{ls.set('mm_clientes',DB.clientes);ls.set('mm_presus',DB.presus)}rCliList()}
 function rCliList(){const dl=$('#cliList');if(dl)dl.innerHTML=Object.values(DB.clientes).sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>`<option value="${esc(c.nombre)}">`).join('')}
 function guardarEnClientes(){const nombre=proj.cliente.trim();if(!nombre){toast('Escribí el nombre del cliente arriba, al lado del nombre del trabajo');$('#pCli').focus();return}
  const d=proj.doc;if(!docItems(d).length)return toast('El presupuesto no tiene ítems');if(!d.nro)asignarNro();
@@ -616,12 +622,13 @@ function srvPut(k,v){if(!SRV.ok)return;clearTimeout(SRV.t[k]);SRV.t[k]=setTimeou
 const newer=(a,b,k)=>{const o={...a};for(const id in b)if(!o[id]||(n(b[id][k])>=n(o[id][k])))o[id]=b[id];return o};
 async function srvInit(){try{const r=await fetch(api('ping'),{cache:'no-store'});SRV.ok=r.ok&&(await r.json()).ok===true}catch(e){SRV.ok=false}
  if(!SRV.ok){$('#cliNota').textContent='Esta versión guarda en este navegador: bajá una copia de seguridad cada tanto.';return}
+ await leerAcceso();if(!ROL.admin){DB.clientes={};DB.presus={};for(const k in PROJS)PROJS[k].doc=null;proj.doc=normDoc()}
  setSt('Leyendo la PC del taller…');const get=async k=>{try{const r=await fetch(api(k),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
- const [c,ps,e,cl,pr]=await Promise.all(['cfg','projs','estado','clientes','presus'].map(get));
+ const [c,ps,e,cl,pr]=await Promise.all(['cfg','projs','estado',...(ROL.admin?['clientes','presus']:[])].map(get));
  if(c)cfg=merge(DEF_CFG,c);PROJS=newer(PROJS,ps||{},'fecha');DB.clientes={...DB.clientes,...(cl||{})};DB.presus=newer(DB.presus,pr||{},'guardado');
  if(e&&PROJS[e.actual]&&(!PROJS[proj.id]||n(PROJS[e.actual].fecha)>=n(proj.fecha)))proj=normProj(PROJS[e.actual]);
  $('#cliNota').textContent='Se guarda en la PC del taller (carpeta working-files/metromaderas): lo ven todas las computadoras que abren esta dirección.';
- SRV.ok=true;srvPut('cfg',cfg);lsSave();saveDB();rChat();renderAll();setSt('Guardado en la PC del taller')}
+ olvidarPrivado();SRV.ok=true;srvPut('cfg',cfg);lsSave();saveDB();aplicarRol();route();rChat();renderAll();setSt('Guardado en la PC del taller')}
 
 
 /* ---------- catálogo del proveedor (San Francisco: Faplac y Egger) ---------- */
@@ -638,12 +645,29 @@ function catAdd(url){const o=CAT.data?.items.find(x=>x.url===url);if(!o)return;l
 async function catUpdate(){await loadCat();if(!CAT.data)return toast('No se pudo leer el catálogo');let k=0;for(const m of cfg.materials){const o=m.url&&CAT.data.items.find(x=>x.url===m.url);if(o&&o.precio&&n(m.precio)!==o.precio){m.precio=o.precio;k++}}
  if(k){save('c');renderAll()}toast(k?`Actualicé el precio de ${k} placa${k>1?'s':''}`:'Los precios ya están al día con el catálogo')}
 
+
+/* ---------- contraseña de presupuestos (la guarda el servidor del taller) ---------- */
+const ROL={clave:false,admin:true};
+async function leerAcceso(){try{const r=await fetch(api('acceso'),{cache:'no-store'});if(r.ok)Object.assign(ROL,await r.json())}catch(e){}}
+function aplicarRol(){document.body.classList.toggle('personal',!ROL.admin);const b=$('#bLock');b.hidden=!SRV.ok||(!ROL.clave&&ROL.admin);
+ b.textContent=ROL.admin?'Salir de presupuestos':'🔒 Presupuestos';b.title=ROL.admin?'Cerrar la sesión de administración en esta PC':'Entrar con la contraseña de administración'}
+function claveSec(sec){if(!SRV.ok)return sec('clave','Contraseña de presupuestos','Para que el personal no vea presupuestos ni clientes.','<p class="muted">La contraseña funciona en la PC del taller (con Lamina abierta desde el arrancador). En la versión web cada navegador guarda lo suyo.</p>');
+ return sec('clave','Contraseña de presupuestos',ROL.clave?'Puesta: sin ella no se ven Presupuesto, Clientes ni los precios.':'Sin contraseña: cualquiera que abra la app ve los presupuestos.',
+ `<form id="clF" class="set" autocomplete="off">${ROL.clave?'<label>Contraseña actual<input type="password" id="clA" autocomplete="current-password"></label>':''}<label>Contraseña nueva<input type="password" id="clN" autocomplete="new-password"></label><label>Repetir la nueva<input type="password" id="clR" autocomplete="new-password"></label></form>
+ <div class="row"><button class="pri" data-clsave="1">${ROL.clave?'Cambiar contraseña':'Poner contraseña'}</button>${ROL.clave?'<button data-clquit="1">Sacar la contraseña</button>':''}</div><p class="hint">Mínimo 4 caracteres. Se guarda cifrada en la PC del taller. Si se olvida, se borra el archivo working-files\\metromaderas\\clave.json.</p>`)}
+async function postJ(k,b){const r=await fetch(api(k),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.detail||'Error '+r.status);return j}
+async function guardarClave(quitar){const a=$('#clA')?.value||'',nv=quitar?'':$('#clN').value,rp=quitar?'':$('#clR').value;
+ if(!quitar&&nv.length<4)return toast('La contraseña tiene que tener al menos 4 caracteres');if(!quitar&&nv!==rp)return toast('Las dos contraseñas nuevas no coinciden');
+ if(quitar&&!confirm('¿Sacar la contraseña? Cualquiera va a poder ver presupuestos y clientes.'))return;
+ try{await postJ('clave',{actual:a,nueva:nv});toast(quitar?'Contraseña sacada':'Contraseña guardada');ROL.clave=!quitar;ROL.admin=true;aplicarRol();rAjustes()}catch(e){toast(e.message)}}
+function olvidarPrivado(){for(const k of['mm_clientes','mm_presus'])localStorage.removeItem(k)}
+
 /* ---------- guardado ---------- */
 const ST={db:null,col:null,ready:false,dirtyC:false,dirtyP:false};
 const setSt=t=>$('#saveSt').textContent=t;
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function lsLoad(){const c=ls.get('tcnc_cfg');if(c)cfg=merge(DEF_CFG,c);PROJS=ls.get('tcnc_projs')||{};DB.clientes=ls.get('mm_clientes')||{};DB.presus=ls.get('mm_presus')||{};const a=ls.get('tcnc_actual');proj=normProj(a&&PROJS[a]?PROJS[a]:SAMPLE())}
-function lsSave(){if(ST.dirtyP||!PROJS[proj.id])proj.fecha=Date.now();ls.set('tcnc_cfg',cfg);PROJS[proj.id]={...clone(proj),chat:proj.chat.map(({imgs,...x})=>x).slice(-30)};ls.set('tcnc_projs',PROJS);ls.set('tcnc_actual',proj.id);
+function lsSave(){if(ST.dirtyP||!PROJS[proj.id])proj.fecha=Date.now();ls.set('tcnc_cfg',cfg);PROJS[proj.id]={...clone(proj),chat:proj.chat.map(({imgs,...x})=>x).slice(-30)};ls.set('tcnc_projs',SRV.ok?Object.fromEntries(Object.entries(PROJS).map(([k,v])=>[k,{...v,doc:null}])):PROJS);ls.set('tcnc_actual',proj.id);
  srvPut('cfg',cfg);srvPut('projs',PROJS);srvPut('estado',{actual:proj.id})}
 let saveT=null;
 function save(kind){if(kind==='c')ST.dirtyC=true;else ST.dirtyP=true;clearTimeout(saveT);saveT=setTimeout(flush,1200)}
@@ -751,6 +775,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.dl){const P=R.progs.find(p=>p.key===d.dl);if(P)dlCode(`${slug(proj.nombre)}_${slug(P.g.mat.nombre)}_placa${P.k+1}.nc`,P.S.prog.code);return}
  if(d.copy||b.id==='cliCopy'){const t=d.copy?(R.progs.find(p=>p.key===d.copy)?.S.prog.code||''):clientText();try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(err){toast('No se pudo copiar')}return}
  if(d.dltxt){dlCode(`presupuesto_${slug(proj.nombre)}.txt`,clientText());return}
+ if(d.clsave){guardarClave(false);return}if(d.clquit){guardarClave(true);return}
  if(d.catadd){catAdd(d.catadd);return}if(d.catupd){catUpdate();return}
  if(d.docfill){if(docItems(proj.doc).length&&!confirm('¿Reemplazar los ítems por los del cálculo?'))return;proj.doc.items=fillFromCalc();proj.ejemplo=false;save('p');rPres();return}
  if(d.libre){const t=$('#libre').value;const it=parseLibre(t);if(!it.length)return toast('Escribí al menos un renglón');proj.doc.items=[...docItems(proj.doc),...it];proj.ejemplo=false;save('p');rPres();toast(`${it.length} ítem${it.length>1?'s':''} a la lista`);return}
@@ -773,13 +798,18 @@ $('#addP').onclick=()=>{proj.piezas.push(normPieza({nombre:'Pieza '+(proj.piezas
 $('#undo').onclick=()=>{if(!undoBuf)return;proj.piezas=undoBuf;undoBuf=null;save('p');renderAll()};
 $('#send').onclick=()=>send($('#txt').value);
 $('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send($('#txt').value)}});
-$('#bProy').onclick=openProjects;$('#ovX').onclick=()=>$('#ov').classList.remove('on');
+$('#bProy').onclick=openProjects;
+$('#bLock').onclick=async()=>{if(ROL.admin){try{await postJ('salir')}catch(e){}olvidarPrivado();location.hash='pedido';location.reload();return}
+ $('#lkErr').textContent='';$('#lkIn').value='';$('#ovL').classList.add('on');setTimeout(()=>$('#lkIn').focus(),30)};
+$('#lkX').onclick=()=>$('#ovL').classList.remove('on');
+$('#lkF').onsubmit=async e=>{e.preventDefault();const b=e.submitter||$('#lkF button[type=submit]');b.disabled=true;$('#lkErr').textContent='';
+ try{await postJ('entrar',{clave:$('#lkIn').value});location.reload()}catch(err){$('#lkErr').textContent=err.message;b.disabled=false;$('#lkIn').select()}};$('#ovX').onclick=()=>$('#ov').classList.remove('on');
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')$('#ov').classList.remove('on')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#ov').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#ov').classList.remove('on');$('#ovL').classList.remove('on')}});
 $('#bNuevo').onclick=()=>{proj=normProj({nombre:'Trabajo nuevo',piezas:[],extras:[],chat:[{role:'assistant',text:'Trabajo nuevo. Contame qué hay que fabricar o cargá el plano.'}]});undoBuf=null;$('#ov').classList.remove('on');save('p');rChat();renderAll();location.hash='pedido'};
 $('#bDup').onclick=()=>{proj={...clone(proj),id:uid(),nombre:proj.nombre+' (copia)'};proj.doc.nro='';proj.doc.presuId='';$('#ov').classList.remove('on');save('p');rChat();renderAll()};
 const VIEWS=['pedido','corte','presupuesto','clientes','ajustes'];
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'pedido';for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);document.querySelectorAll('.tabs a').forEach(a=>{const on=a.hash==='#'+v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+function route(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'pedido';if(!ROL.admin&&(v==='presupuesto'||v==='clientes')){v='pedido';if(location.hash.slice(1)!=='pedido')history.replaceState(null,'','#pedido')}for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);document.querySelectorAll('.tabs a').forEach(a=>{const on=a.hash==='#'+v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
 window.addEventListener('hashchange',route);
 lsLoad();rChat();renderAll();route();dbInit();srvInit();
 }
