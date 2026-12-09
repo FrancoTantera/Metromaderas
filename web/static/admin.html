@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metromaderas · Administración</title>
+<meta name="claude:search" content="Taller CNC de Metromaderas: se le cuenta el trabajo en un chat o se carga un plano, arma las piezas, las acomoda en placas de medida editable y genera el código G por placa para NC Studio con cambio automático de herramienta. Calcula placas a comprar, metros cuadrados de laca y el presupuesto. Fondo negro ratonado con naranja, en tres pasos: pedido, placas y corte, presupuesto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@600;700;800&family=Jost:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de taller de Metromaderas: clara, directa, pocos pasos.
+   IDEA: la hoja de corte pegada al lado del router, en la gráfica institucional: fondo negro ratonado y naranja.
+   PICTURE: la placa con las piezas encastradas y el recorrido de la fresa en naranja.
+   COLOUR and TYPE: #2b2b2b de fondo, gris institucional #575757, naranja #ff931e y blanco. Nunito Sans (titulares), Jost (subtítulos), Plus Jakarta Sans (textos).
+   LAYOUT: barra con logo y 3 pasos numerados; cifras vivas; chat a la izquierda, piezas a la derecha. */
+:root{color-scheme:dark;--bg:#2b2b2b;--panel:#353535;--gris:#575757;--line:#4b4b4b;--ink:#fff;--muted:#b9b9b9;--or:#ff931e;--orink:#231a10;
+--sheet:#424242;--pz:#686868;--pz2:#8a8a8a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Nunito Sans",sans-serif;font-weight:700;line-height:1.1;margin:0 0 .45em;text-wrap:balance}
+h2{font-size:26px}h3{font-size:20px}
+.sub{font-family:Jost,sans-serif;color:var(--muted);font-size:15px;margin:-4px 0 14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:42px;padding:6px 16px;border:1px solid var(--line);background:var(--gris);border-radius:8px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--or)}
+button.pri{background:var(--or);color:var(--orink);border-color:var(--or)}
+button.x{min-height:34px;padding:2px 10px;background:transparent;color:var(--muted);font-weight:400}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;min-height:40px;width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--or)}
+.top{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;padding:14px max(3vw,14px) 0;background:var(--gris);border-bottom:4px solid var(--or)}
+.logo{display:flex;align-items:center;gap:14px;color:#fff}
+.logo svg{height:46px;width:auto;display:block}.logo .iso{fill:var(--or)}
+.logo span{font:500 15px Jost;color:#e6e6e6;border-left:1px solid #8a8a8a;padding-left:14px;white-space:nowrap}
+.proj{display:flex;gap:8px;flex:1 1 380px;justify-content:flex-end;flex-wrap:wrap}
+.proj input{background:rgb(0 0 0/.18);border-color:#7a7a7a;max-width:250px}
+.proj button{background:transparent;border-color:#8a8a8a}
+.tabs{display:flex;gap:4px;width:100%;overflow-x:auto;margin-top:4px}
+.tabs a{flex:none;display:flex;align-items:center;gap:8px;padding:10px 18px 12px;color:#e8e8e8;text-decoration:none;font:500 17px Jost;border-radius:10px 10px 0 0}
+.tabs a i{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;font:600 13px "Nunito Sans"}
+.tabs a.on{background:var(--or);color:var(--orink)}.tabs a.on i{border-color:var(--orink)}
+.tabs a.cfg{margin-left:auto}
+#saveSt{font:400 13px Jost;color:#e0e0e0;width:100%;text-align:right;margin:-8px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line)}
+.kpis div{background:var(--bg);padding:12px max(1.6vw,12px)}
+.kpis b{display:block;font:700 clamp(24px,3.2vw,36px)/1.05 "Nunito Sans";white-space:nowrap}
+.kpis span{font:400 14px Jost;color:var(--muted)}.kpis div:last-child b{color:var(--or)}
+main{padding:clamp(16px,2.4vw,30px) max(3vw,14px);max-width:1480px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.panel{background:var(--panel);border-radius:12px;padding:clamp(16px,2vw,24px);border-top:3px solid var(--or)}
+.grid2{display:grid;grid-template-columns:minmax(300px,1.3fr) minmax(0,3fr);gap:18px;align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.muted{color:var(--muted)}.hint{font-size:13.5px;color:var(--muted);margin:.5em 0 0}
+.chat{display:flex;flex-direction:column;height:min(78vh,800px);position:sticky;top:10px}
+#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:2px 2px 10px}
+.m{padding:10px 13px;border-radius:12px;max-width:92%;white-space:pre-wrap;font-size:15px}
+.m.u{align-self:flex-end;background:var(--or);color:var(--orink)}
+.m.a{align-self:flex-start;background:var(--gris)}
+.m .ap{display:block;margin-top:6px;font-size:13px;color:var(--or);font-weight:600}
+.m img{max-width:120px;max-height:90px;border-radius:6px;margin:4px 4px 0 0;vertical-align:top}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sug button{font:400 13.5px Jost;min-height:34px;padding:4px 12px;border-radius:999px;background:transparent}
+.att{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}.att span{background:var(--gris);padding:3px 8px;border-radius:6px}
+.composer textarea{min-height:74px;resize:vertical}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;min-height:42px;padding:6px 16px;border:1px solid var(--line);background:var(--gris);border-radius:8px;cursor:pointer;font-weight:600}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.filebtn:focus-within{outline:3px solid var(--or)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font:500 14px Jost;color:var(--muted);text-align:left;padding:6px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:5px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right;white-space:nowrap}
+.et input{min-width:66px}.et input.w{min-width:170px}.et select{min-width:110px}
+.pz input.nm{min-width:140px}.pz input.d{width:74px}.pz select{min-width:120px}
+.pz button[data-ops]{white-space:nowrap}.pz .mx{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.pz .lq{display:grid;gap:4px;min-width:150px}
+.opsrow td{background:var(--bg)}
+.ops{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;padding:8px 2px}
+.op{display:flex;flex-wrap:wrap;gap:6px;align-items:end;padding:7px 0;border-bottom:1px dashed var(--line)}
+.op b{width:84px;font:500 15px Jost;color:var(--or)}.op label{font-size:12px;color:var(--muted);display:flex;flex-direction:column}
+.op input{width:76px}
+.mini{width:100%;max-height:200px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+pre.gc{font:13px/1.45 "JetBrains Mono",monospace;background:#1e1e1e;color:#f2f2f2;padding:14px;border-radius:10px;max-height:55vh;overflow:auto;margin:10px 0 0}
+.matbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:28px 0 12px}
+.matbar:first-child{margin-top:0}
+.matbar h3{margin:0}.matbar label{display:flex;gap:6px;align-items:center;font:400 14px Jost;color:var(--muted)}
+.matbar input{width:90px}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:16px}
+.sc{background:var(--panel);border-radius:12px;padding:14px}
+.sc header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font:400 14px Jost;color:var(--muted);margin-bottom:8px}
+.sc header b{font:700 17px "Nunito Sans";color:var(--ink)}
+svg.sheet{width:100%;height:auto;display:block;border-radius:6px}
+.sh{fill:var(--sheet);stroke:#5e5e5e;stroke-width:2}
+.mg{fill:none;stroke:#777;stroke-dasharray:12 10;stroke-width:1.5}
+.pc{fill:var(--pz);stroke:var(--pz2);stroke-width:2}
+.pl{fill:#fff;font-family:"Nunito Sans";font-weight:700;text-anchor:middle;dominant-baseline:middle}
+.oh{fill:var(--bg);stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.oc{fill:rgb(0 0 0/.3);stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke}
+.or{stroke:rgb(0 0 0/.4);stroke-linecap:butt}
+.tp{fill:none;stroke:var(--or);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.warn{background:rgb(255 147 30/.13);border-left:3px solid var(--or);border-radius:6px;padding:8px 12px;font-size:14px;margin:8px 0}
+.big{font:800 clamp(44px,7vw,80px)/1 "Nunito Sans";color:var(--or);margin:4px 0 12px}
+.qgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+.tot td{font-weight:700}.tot.g td{font-size:20px;border-bottom:0;color:var(--or)}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px 14px}
+.set label{display:flex;flex-direction:column;font:400 14px Jost;color:var(--muted);gap:4px}
+.set textarea{font:13px/1.4 "JetBrains Mono",monospace;min-height:110px}
+.stack2{display:grid;gap:16px}
+details.panel>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary h2{margin:0}details.panel>summary::after{content:"+";font:400 28px Jost;color:var(--or)}
+details.panel[open]>summary::after{content:"–"}details.panel[open]>summary{margin-bottom:12px}
+details.panel>summary .sub{margin:2px 0 0}
+details.code>summary{cursor:pointer;font:500 15px Jost;color:var(--or);margin-top:10px}
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov.on{display:flex}.ov .panel{width:min(560px,100%);max-height:85vh;overflow:auto}
+.plist div{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--or);color:var(--orink);font-weight:600;padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:10}
+#toast.on{opacity:1}
+.tag{font:400 13px Jost;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.empty{padding:28px 10px;text-align:center;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:900px){.grid2,.qgrid{grid-template-columns:minmax(0,1fr)}.chat{position:static;height:auto}#msgs{max-height:55vh}.ops{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.proj input{max-width:none;flex:1 1 140px}.logo svg{height:38px}.logo span{display:none}.tabs a{padding:9px 12px 11px;font-size:15px}.tabs a.cfg{margin-left:0}}
+.mmbar{position:relative;z-index:2}
+</style>
+<link rel="stylesheet" href="/static/mm.css">
+
+</head>
+<body>
+<nav class="mmbar" aria-label="Secciones de Metromaderas"><span class="mmlogo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="626 434 672 190" fill="currentColor" role="img" aria-label="metromaderas"><defs><g> <g id="mmg0"> <path d="M 4.03 0 L 9.28 0 L 9.46 -26.17 C 9.56 -35.17 15.56 -43.42 24.29 -43.51 C 34.04 -43.70 39.39 -36.48 39.39 -25.98 L 39.39 0 L 44.64 0 L 44.64 -25.98 C 44.64 -36.39 50.45 -43.51 59.17 -43.51 C 69.01 -43.51 74.28 -36.48 74.28 -25.98 L 74.28 0 L 79.53 0 L 79.53 -25.98 C 79.53 -39.95 72.31 -48.57 59.54 -48.48 C 51.10 -48.39 44.82 -43.32 42.76 -35.64 C 40.98 -43.70 33.76 -48.67 24.67 -48.48 C 15.56 -48.29 10.5 -41.07 9.37 -36.85 L 9.37 -47.54 L 4.03 -47.54 Z M 4.03 0 "/> </g> <g id="mmg1"> <path d="M 28.14 0.93 C 38.45 0.93 47.92 -5.06 51.10 -15.28 L 45.67 -15.28 C 42.57 -7.68 34.98 -4.03 28.04 -4.03 C 19.31 -4.03 9.93 -11.25 9.09 -21.75 L 52.23 -21.84 C 52.79 -38.73 41.45 -48.48 28.14 -48.48 C 15.09 -48.48 4.03 -38.82 4.03 -23.43 C 4.03 -9.65 15.09 0.93 28.14 0.93 Z M 9.28 -25.89 C 10.21 -37.04 18.93 -43.51 28.14 -43.51 C 37.14 -43.51 46.04 -37.04 47.07 -25.98 Z M 9.28 -25.89 "/> </g> <g id="mmg2"> <path d="M 29.54 0.93 C 40.51 0.93 46.32 -6.84 46.42 -15.56 L 46.42 -16.12 L 41.17 -16.12 L 41.17 -15.56 C 41.17 -9.75 37.42 -3.93 29.54 -4.03 C 22.12 -4.03 17.62 -9.18 17.62 -16.03 L 17.62 -42.67 L 34.60 -42.67 L 34.60 -47.54 L 17.71 -47.54 L 17.62 -61.89 L 12.28 -61.89 L 12.28 -47.54 L 4.03 -47.54 L 4.03 -42.67 L 12.28 -42.67 L 12.28 -16.21 C 12.28 -6.09 19.21 0.93 29.54 0.93 Z M 29.54 0.93 "/> </g> <g id="mmg3"> <path d="M 4.03 0 L 9.37 0 L 9.37 -31.14 C 9.37 -38.64 13.96 -43.60 21.46 -43.60 C 29.07 -43.60 33.01 -38.17 33.10 -31.98 L 38.45 -31.98 C 38.17 -40.98 33.57 -48.48 22.5 -48.48 C 16.31 -48.48 11.81 -45.67 9.37 -41.64 L 9.37 -47.73 L 4.03 -47.73 Z M 4.03 0 "/> </g> <g id="mmg4"> <path d="M 28.79 0.93 C 42.76 0.93 53.64 -9.56 53.64 -23.54 C 53.73 -38.82 42.67 -48.48 28.79 -48.48 C 15 -48.48 4.03 -38.82 4.03 -23.54 C 4.03 -9.56 15.28 0.93 28.79 0.93 Z M 9.28 -23.54 C 9.28 -35.92 18.56 -43.60 28.79 -43.60 C 38.82 -43.60 48.39 -35.92 48.39 -23.54 C 48.39 -12.09 38.92 -3.93 28.70 -3.93 C 18.56 -3.93 9.28 -12.09 9.28 -23.54 Z M 9.28 -23.54 "/> </g> <g id="mmg5"> <path d="M 23.15 0.75 C 30.85 -0.46 36.20 -5.62 38.45 -11.53 L 38.45 0 L 43.79 0 L 43.79 -25.70 C 43.79 -39.48 38.17 -48.48 24.39 -48.48 C 14.81 -48.48 6.09 -43.32 4.87 -32.64 L 10.31 -32.64 C 11.43 -40.23 17.90 -43.60 24.67 -43.60 C 34.14 -43.60 38.07 -37.60 38.35 -29.64 C 33.95 -29.54 27.95 -29.35 22.68 -29.07 C 11.25 -28.51 3.93 -23.82 4.03 -13.5 C 4.21 -3.84 12.37 2.53 23.15 0.75 Z M 9.37 -14.06 C 9.37 -21.37 15 -24.57 23.34 -25.04 C 28.23 -25.32 34.23 -25.51 38.54 -25.60 C 38.73 -12.37 31.14 -5.34 23.73 -4.12 C 15.65 -2.71 9.37 -7.40 9.37 -14.06 Z M 9.37 -14.06 "/> </g> <g id="mmg6"> <path d="M 27.95 0.93 C 35.82 0.84 43.79 -3.18 47.07 -11.71 L 47.07 0 L 52.42 0 L 52.42 -61.89 L 46.98 -61.89 L 46.98 -36.10 C 43.70 -44.17 35.82 -48.39 27.95 -48.48 C 14.71 -48.76 4.03 -39.29 4.03 -23.54 C 4.03 -9.56 14.71 1.21 27.95 0.93 Z M 9.28 -23.54 C 9.28 -36.29 18.75 -43.60 28.32 -43.51 C 37.42 -43.51 47.07 -36.57 47.07 -23.54 C 47.07 -11.43 37.32 -4.03 28.42 -4.03 C 18.75 -4.03 9.28 -11.81 9.28 -23.54 Z M 9.28 -23.54 "/> </g> <g id="mmg7"> <path d="M 22.96 0.93 C 33.48 1.12 40.23 -4.31 40.32 -12.18 C 40.51 -20.43 35.07 -23.64 22.59 -25.79 C 13.5 -27.39 9.56 -29.35 9.46 -34.51 C 9.37 -40.14 14.81 -43.60 21.28 -43.60 C 29.26 -43.51 34.51 -39.76 35.17 -32.64 L 40.51 -32.64 C 39.76 -42.48 33.48 -48.48 21.37 -48.48 C 11.25 -48.48 4.03 -42.95 4.21 -34.42 C 4.40 -25.89 11.25 -22.78 22.21 -21.09 C 31.32 -19.5 35.26 -17.90 35.07 -12.18 C 34.89 -6.84 28.60 -3.65 22.87 -3.93 C 16.03 -4.31 9.93 -6.56 9.46 -15.18 L 4.12 -15.37 C 4.31 -4.5 12.46 0.75 22.96 0.93 Z M 22.96 0.93 "/> </g> </g></defs><g > <use href="#mmg0" x="630.47" y="617.52"/> </g> <g > <use href="#mmg1" x="713.27" y="617.52"/> </g> <g > <use href="#mmg2" x="764.76" y="617.52"/> <use href="#mmg3" x="815.21" y="617.52"/> </g> <g > <use href="#mmg4" x="856.19" y="617.52"/> <use href="#mmg0" x="913.86" y="617.52"/> <use href="#mmg5" x="997.41" y="617.52"/> </g> <g > <use href="#mmg6" x="1043.74" y="617.52"/> <use href="#mmg1" x="1100.19" y="617.52"/> <use href="#mmg3" x="1156.55" y="617.52"/> </g> <g > <use href="#mmg5" x="1197.16" y="617.52"/> <use href="#mmg7" x="1244.98" y="617.52"/> </g> <path class="iso" d="M 938.61 439.12 L 892.06 513.22 L 920.35 513.22 L 968.97 439.12 Z M 938.61 439.12 "/> <path class="iso" d="M 896.47 439.12 L 852.41 439.12 L 819.13 476.17 L 852.41 513.22 L 883.58 513.22 L 930.12 439.12 Z M 896.47 439.12 "/> <path class="iso" d="M 1092 452.29 C 1090.07 446.23 1085.99 441.01 1079.20 439.12 L 1057.77 439.12 C 1049.86 440.90 1042.61 444.76 1038.05 451.43 C 1036.18 443 1029.69 440.10 1023.71 439.12 L 1009.46 439.12 C 998.88 440.87 982.72 447.10 977.99 453.59 L 987.60 439.12 L 977.33 439.12 L 928.72 513.22 L 937.57 513.22 L 963.99 473.12 C 977.20 456.07 994.68 445.89 1009.36 445.73 C 1025.77 445.41 1032.44 452.82 1017.53 475.23 L 991.38 513.22 L 1000.21 513.22 L 1026.36 475.23 C 1042.86 452.81 1057.76 441.48 1072.50 445.73 C 1086.35 449.72 1085.15 460.54 1083.17 468.10 C 1081.89 472.99 1079.67 477.58 1076.75 481.71 L 1054.46 513.22 L 1063.21 513.22 L 1087.80 476.57 C 1092.59 469.44 1094.60 460.47 1092 452.29 "/> </svg></span><a class="tab on" href="/admin">Administración</a><a class="tab" href="/">Diseño CNC</a></nav>
+<header class="top">
+    <div class="proj">
+    <input data-fk="proj|nombre" id="pNom" aria-label="Nombre del trabajo" placeholder="Nombre del trabajo">
+    <input data-fk="proj|cliente" id="pCli" aria-label="Cliente" placeholder="Cliente">
+    <button id="bProy">Mis trabajos</button>
+    <p id="saveSt">Guardando en este navegador</p>
+  </div>
+  <nav class="tabs" aria-label="Pasos">
+    <a href="#pedido"><i>1</i>Pedido</a><a href="#corte"><i>2</i>Placas</a><a href="#presupuesto"><i>3</i>Presupuesto</a><a href="#ajustes" class="cfg">Ajustes</a>
+  </nav>
+</header>
+<div class="kpis" id="kpis"></div>
+<main>
+<section class="view" id="v-pedido">
+  <div class="grid2">
+    <div class="panel chat">
+      <h2>Contame el trabajo</h2>
+      <p class="sub">Escribí lo que hay que hacer o cargá el plano. Las piezas se arman solas.</p>
+      <div id="msgs" aria-live="polite"></div>
+      <div class="sug" id="sug"></div>
+      <div class="composer">
+        <div class="att" id="att"></div>
+        <textarea id="txt" aria-label="Mensaje" placeholder="Ej.: bajo mesada de 1,20 m en MDF 18, dos puertas laqueadas mate, un estante."></textarea>
+        <div class="row">
+          <label class="filebtn">Cargar plano<input type="file" id="file" accept="image/*,application/pdf" multiple></label>
+          <button class="pri" id="send">Enviar</button>
+          <span class="hint" id="chatSt"></span>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Piezas</h2>
+      <p class="sub" id="ejemplo">Revisá y corregí lo que haga falta: todo se recalcula solo.</p>
+      <div id="piezas"></div>
+      <div class="row"><button id="addP">+ Agregar pieza</button><button id="undo" hidden>Deshacer último cambio</button></div>
+    </div>
+  </div>
+</section>
+<section class="view" id="v-corte"><div id="placas"></div></section>
+<section class="view" id="v-presupuesto"><div id="pres"></div></section>
+<section class="view" id="v-ajustes"><div id="ajustes" class="stack2"></div></section>
+</main>
+<div class="ov" id="ov"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="ovT"><h2 id="ovT">Mis trabajos</h2><div class="row" style="margin-top:0"><button class="pri" id="bNuevo">Trabajo nuevo</button><button id="bDup">Duplicar el actual</button><button id="ovX">Cerrar</button></div><div class="plist" id="plist"></div></div></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const n=(v,d=0)=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:d};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const f3=v=>{let s=(Math.round(v*1000)/1000).toFixed(3).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');return s==='-0'?'0':s};
+const num=(v,d=2)=>Number(v).toLocaleString('es-AR',{maximumFractionDigits:d});
+const money=v=>(cfg.cnc.moneda||'$')+' '+Math.round(v).toLocaleString('es-AR');
+const fmtMin=m=>{m=Math.round(m);const h=Math.floor(m/60);return h?`${h} h ${String(m%60).padStart(2,'0')} min`:`${m} min`};
+const slug=s=>String(s||'x').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').slice(0,40)||'x';
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
+const RAPID=10000;
+const OPF={agujero:['x','y','d','prof'],cajeado:['x','y','w','h','prof'],ranura:['x1','y1','x2','y2','ancho','prof']};
+
+const DEF_CFG={
+ materials:[
+  {id:'mdf18',nombre:'MDF 18 mm',esp:18,largo:2600,ancho:1830,precio:95000},
+  {id:'mdf15',nombre:'MDF 15 mm',esp:15,largo:2600,ancho:1830,precio:82000},
+  {id:'mdf5',nombre:'MDF 5,5 mm',esp:5.5,largo:2600,ancho:1830,precio:36000},
+  {id:'mel18',nombre:'Melamina blanca 18 mm',esp:18,largo:2750,ancho:1830,precio:110000}],
+ tools:[
+  {t:1,nombre:'Fresa recta 6 mm 2 filos',tipo:'fresa',d:6,rpm:18000,fxy:4000,fz:1200,paso:6,so:45},
+  {t:2,nombre:'Fresa compresión 6 mm',tipo:'fresa',d:6,rpm:18000,fxy:5000,fz:1200,paso:9.5,so:40},
+  {t:3,nombre:'Broca 5 mm',tipo:'broca',d:5,rpm:12000,fxy:3000,fz:1500,paso:6,so:0},
+  {t:4,nombre:'Fresa recta 3,175 mm',tipo:'fresa',d:3.175,rpm:20000,fxy:2000,fz:600,paso:3,so:40}],
+ finishes:[
+  {id:'pu-mate',nombre:'Poliuretánica mate',precioM2:28000,rend:8,precioL:22000,manos:3},
+  {id:'pu-bri',nombre:'Poliuretánica brillante',precioM2:38000,rend:8,precioL:26000,manos:4},
+  {id:'nitro',nombre:'Nitro',precioM2:18000,rend:9,precioL:12000,manos:2}],
+ cnc:{moneda:'$',costoHora:45000,cambio:0.5,ganancia:30,iva:0,sep:12,margen:10,zSeg:15,zRef:'material',sobrepaso:0.5,sentido:'ascendente',
+  herrPerfil:2,herrCajeado:1,herrRanura:1,puentes:{on:true,cant:2,ancho:8,alto:2.5},
+  header:'(Proyecto: [PROY])\n(Placa [N]: [MAT])\nG21\nG90 G17 G40 G80\nG0 Z[ZS]',
+  toolchange:'M05\nT[T] M06\nS[S] M03\nG0 Z[ZS]',
+  footer:'M05\nG0 Z[ZS]\nG0 X0 Y0\nM30'}
+};
+const h5=(x,y)=>[...[320,352,384].map(v=>({tipo:'agujero',x,y:v,d:5,prof:12}))];
+const SAMPLE=()=>({id:uid(),nombre:'Bajo mesada 600 (ejemplo)',cliente:'',ejemplo:true,
+ piezas:[
+  {id:uid(),nombre:'Lateral',w:560,h:720,cant:2,mat:'mdf18',caras:2,cantos:true,fin:'pu-mate',rot:true,ops:[...h5(37),...h5(503),{tipo:'ranura',x1:540,y1:0,x2:540,y2:720,ancho:6,prof:8}]},
+  {id:uid(),nombre:'Base',w:564,h:560,cant:1,mat:'mdf18',caras:0,cantos:false,fin:'',rot:true,ops:[{tipo:'ranura',x1:0,y1:540,x2:564,y2:540,ancho:6,prof:8}]},
+  {id:uid(),nombre:'Travesaño',w:564,h:100,cant:2,mat:'mdf18',caras:0,cantos:false,fin:'',rot:true,ops:[]},
+  {id:uid(),nombre:'Estante',w:562,h:500,cant:1,mat:'mdf18',caras:2,cantos:true,fin:'pu-mate',rot:true,ops:[]},
+  {id:uid(),nombre:'Puerta',w:596,h:716,cant:1,mat:'mdf18',caras:2,cantos:true,fin:'pu-bri',rot:true,ops:[{tipo:'agujero',x:22.5,y:100,d:35,prof:12},{tipo:'agujero',x:22.5,y:616,d:35,prof:12}]},
+  {id:uid(),nombre:'Fondo',w:578,h:712,cant:1,mat:'mdf5',caras:0,cantos:false,fin:'',rot:true,ops:[]}],
+ extras:[{desc:'Herrajes (bisagras, tornillos, patas)',monto:18000}],
+ chat:[{role:'assistant',text:'¡Hola! Contame qué hay que fabricar o cargá un plano (foto o PDF). Yo armo las piezas con sus agujeros y ranuras; vos solo revisás.'}]});
+
+let cfg=clone(DEF_CFG), proj=SAMPLE(), undoBuf=null, R=null, atts=[], openOps=new Set(), busy=false;
+const merge=(d,s)=>{const o=clone(d);for(const k in s){o[k]=(s[k]&&typeof s[k]==='object'&&!Array.isArray(s[k])&&d[k]&&typeof d[k]==='object')?merge(d[k],s[k]):s[k]}return o};
+const matById=id=>cfg.materials.find(m=>m.id===id);
+const finById=id=>cfg.finishes.find(f=>f.id===id);
+const toolT=t=>cfg.tools.find(x=>+x.t===+t);
+
+/* ---------- normalización ---------- */
+function normOp(o){if(!o||!OPF[o.tipo])return null;const r={tipo:o.tipo};for(const k of OPF[o.tipo])r[k]=n(o[k],k==='ancho'?0:0);return r}
+function normPieza(x){const ms=cfg.materials;return{id:x.id||uid(),nombre:String(x.nombre||'Pieza').slice(0,60),w:Math.max(1,n(x.w,100)),h:Math.max(1,n(x.h,100)),cant:Math.max(1,Math.round(n(x.cant,1))),
+ mat:ms.some(m=>m.id===x.mat)?x.mat:(ms[0]?.id||''),caras:[0,1,2].includes(+x.caras)?+x.caras:0,cantos:!!x.cantos,fin:cfg.finishes.some(f=>f.id===x.fin)?x.fin:'',rot:x.rot!==false,ops:(Array.isArray(x.ops)?x.ops:[]).map(normOp).filter(Boolean)}}
+function normProj(p){return{id:p.id||uid(),nombre:String(p.nombre||'Proyecto'),cliente:String(p.cliente||''),ejemplo:!!p.ejemplo,piezas:(p.piezas||[]).map(normPieza),extras:(p.extras||[]).map(e=>({desc:String(e.desc||''),monto:n(e.monto)})),chat:(p.chat||[]).slice(-30)}}
+
+/* ---------- nesting (MaxRects, mejor lado corto) ---------- */
+function fit(S,w,h,rot){let b=null;for(const f of S.free)for(const [ww,hh,r] of (rot?[[w,h,0],[h,w,1]]:[[w,h,0]])){if(ww<=f.w+1e-6&&hh<=f.h+1e-6){const ss=Math.min(f.w-ww,f.h-hh),ls=Math.max(f.w-ww,f.h-hh);if(!b||ss<b.ss||(ss===b.ss&&ls<b.ls))b={x:f.x,y:f.y,w:ww,h:hh,r,ss,ls}}}return b}
+function place(S,b){const nf=[];for(const f of S.free){if(b.x>=f.x+f.w||b.x+b.w<=f.x||b.y>=f.y+f.h||b.y+b.h<=f.y){nf.push(f);continue}
+ if(b.x>f.x)nf.push({x:f.x,y:f.y,w:b.x-f.x,h:f.h});
+ if(b.x+b.w<f.x+f.w)nf.push({x:b.x+b.w,y:f.y,w:f.x+f.w-b.x-b.w,h:f.h});
+ if(b.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:b.y-f.y});
+ if(b.y+b.h<f.y+f.h)nf.push({x:f.x,y:b.y+b.h,w:f.w,h:f.y+f.h-b.y-b.h})}
+ const inn=(a,c)=>a.x>=c.x-1e-6&&a.y>=c.y-1e-6&&a.x+a.w<=c.x+c.w+1e-6&&a.y+a.h<=c.y+c.h+1e-6;
+ S.free=nf.filter((a,i)=>!nf.some((c,j)=>j!==i&&inn(a,c)&&(!inn(c,a)||j<i)))}
+function nest(){const c=cfg.cnc,sep=Math.max(0,n(c.sep)),mg=Math.max(0,n(c.margen)),groups=[];
+ for(const mat of cfg.materials){const items=[];for(const p of proj.piezas)if(p.mat===mat.id)for(let i=0;i<p.cant;i++)items.push(p);
+  if(!items.length)continue;
+  items.sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h);
+  const W=mat.largo-2*mg+sep,H=mat.ancho-2*mg+sep,sheets=[],fail=[];
+  for(const p of items){let done=false;
+   for(const S of sheets){const b=fit(S,p.w+sep,p.h+sep,p.rot);if(b){place(S,b);S.placed.push({p,x:b.x+mg,y:b.y+mg,w:b.w-sep,h:b.h-sep,r:b.r});done=true;break}}
+   if(!done){const S={free:[{x:0,y:0,w:W,h:H}],placed:[]};const b=fit(S,p.w+sep,p.h+sep,p.rot);
+    if(b){place(S,b);S.placed.push({p,x:b.x+mg,y:b.y+mg,w:b.w-sep,h:b.h-sep,r:b.r});sheets.push(S)}else if(!fail.includes(p.nombre))fail.push(p.nombre)}}
+  for(const S of sheets)S.used=S.placed.reduce((a,q)=>a+q.w*q.h,0)/(mat.largo*mat.ancho);
+  groups.push({mat,sheets,fail})}
+ const orphan=proj.piezas.filter(p=>!matById(p.mat)).map(p=>p.nombre);
+ return{groups,orphan}}
+const xf=(pl,x,y)=>pl.r?[pl.x+(pl.p.h-y),pl.y+x]:[pl.x+x,pl.y+y];
+
+/* ---------- G-code ---------- */
+function Em(zS){const L=[],paths=[],st={min:0};let X=NaN,Y=NaN,Z=zS,F=null,cur=null;
+ const mv=(d,f)=>{if(isFinite(d)&&f>0)st.min+=d/f};
+ const e={L,paths,st,get Z(){return Z},
+  reset(){X=NaN;Y=NaN;Z=zS;F=null;cur=null},
+  up(){if(Z<zS-1e-9){L.push('G0 Z'+f3(zS));mv(zS-Z,RAPID);Z=zS}cur=null},
+  go(x,y){e.up();const d=Math.hypot(x-X,y-Y);if(!(d<1e-6)){L.push(`G0 X${f3(x)} Y${f3(y)}`);mv(d,RAPID);X=x;Y=y}},
+  gz(z){if(Math.abs(z-Z)>1e-9){L.push('G0 Z'+f3(z));mv(Math.abs(z-Z),RAPID);Z=z}},
+  lin(x,y,z,f){const dx=x-X,dy=y-Y,dz=z-Z;if(Math.hypot(dx,dy,dz)<1e-6)return;let s='G1';if(Math.abs(dx)>1e-6)s+=' X'+f3(x);if(Math.abs(dy)>1e-6)s+=' Y'+f3(y);if(Math.abs(dz)>1e-6)s+=' Z'+f3(z);
+   if(f!==F){s+=' F'+Math.round(f);F=f}L.push(s);mv(Math.hypot(dx,dy,dz),f);if(!cur){cur=[[X,Y]];paths.push(cur)}cur.push([x,y]);X=x;Y=y;Z=z},
+  arc(g,x,y,I,J,f){const cx=X+I,cy=Y+J,r=Math.hypot(I,J),a0=Math.atan2(-J,-I),sg=g==='G3'?1:-1;let s=`${g} X${f3(x)} Y${f3(y)} I${f3(I)} J${f3(J)}`;if(f!==F){s+=' F'+Math.round(f);F=f}L.push(s);mv(Math.PI*r,f);
+   if(!cur){cur=[[X,Y]];paths.push(cur)}for(let k=1;k<=12;k++){const a=a0+sg*Math.PI*k/12;cur.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}X=x;Y=y}};
+ return e}
+const passes=(total,paso)=>{paso=Math.max(0.2,n(paso,3));const k=Math.max(1,Math.ceil(total/paso-1e-9));return Array.from({length:k},(_,i)=>total*(i+1)/k)};
+const fill=(t,v)=>String(t||'').replace(/\[(\w+)\]/g,(m,k)=>k in v?v[k]:m);
+const clean=s=>String(s).replace(/[()]/g,'');
+
+function sheetProgram(S,mat,N){const c=cfg.cnc,esp=n(mat.esp),zTop=c.zRef==='mesa'?esp:0,zS=zTop+n(c.zSeg,10),zA=zTop+2,zAt=d=>zTop-d,full=esp+n(c.sobrepaso);
+ const depthOf=pr=>pr>=esp-1e-6?full:pr,warn=[],jobs=[],conv=c.sentido==='convencional';
+ const fresas=cfg.tools.filter(t=>t.tipo!=='broca').sort((a,b)=>b.d-a.d);
+ const drill=(em,T,x,y,depths)=>{em.go(x,y);em.gz(zA);for(const d of depths){em.lin(x,y,zAt(d),T.fz);em.gz(zA)}em.up()};
+ const pocket=(em,T,x0,y0,x1,y1,depths)=>{const r=T.d/2,m=Math.min(x1-x0,y1-y0)/2,step=Math.max(0.2,T.d*n(T.so,40)/100),offs=[];
+  for(let o=r;o<m-1e-6;o+=step)offs.push(o);if(!offs.length)offs.push(m);offs.reverse();
+  const ring=o=>{const a=x0+o,b=y0+o,cc=x1-o,dd=y1-o;return conv?[[a,b],[a,dd],[cc,dd],[cc,b]]:[[a,b],[cc,b],[cc,dd],[a,dd]]};
+  const s0=ring(offs[0])[0];em.go(s0[0],s0[1]);em.gz(zA);
+  for(const d of depths){const z=zAt(d);em.lin(s0[0],s0[1],em.Z,T.fxy);em.lin(s0[0],s0[1],z,T.fz);
+   for(const o of offs){const P=ring(o);for(const p of P)em.lin(p[0],p[1],z,T.fxy);em.lin(P[0][0],P[0][1],z,T.fxy)}}
+  em.up()};
+ const hole=(em,T,cx,cy,D,depths)=>{const R=(D-T.d)/2;if(R<0.05)return drill(em,T,cx,cy,depths);const step=Math.max(0.2,T.d*n(T.so,40)/100),rs=[],g=conv?'G2':'G3';
+  for(let r=R;r>1e-6;r-=step)rs.unshift(r);em.go(cx+rs[0],cy);em.gz(zA);
+  for(const d of depths){const z=zAt(d);em.lin(cx+rs[0],cy,em.Z,T.fxy);em.lin(cx+rs[0],cy,z,T.fz);
+   for(const r of rs){em.lin(cx+r,cy,z,T.fxy);em.arc(g,cx-r,cy,-r,0,T.fxy);em.arc(g,cx+r,cy,r,0,T.fxy)}}
+  em.up()};
+ const line=(em,T,a,b,depths)=>{const P=[a,b];let at=0;em.go(a[0],a[1]);em.gz(zA);for(const d of depths){const z=zAt(d);em.lin(P[at][0],P[at][1],z,T.fz);at=1-at;em.lin(P[at][0],P[at][1],z,T.fxy)}em.up()};
+ const profile=(em,T,pl)=>{const r=T.d/2,x0=pl.x-r,y0=pl.y-r,x1=pl.x+pl.w+r,y1=pl.y+pl.h+r;
+  let pts=[[x0,y0],[x0,y1],[x1,y1],[x1,y0]];if(conv)pts=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  const pu=c.puentes||{},tabDepth=esp-n(pu.alto),useTabs=pu.on&&n(pu.alto)>0&&n(pu.alto)<esp,tw=n(pu.ancho)+T.d,maxL=Math.max(x1-x0,y1-y0);
+  const seg=pts.map((a,i)=>{const b=pts[(i+1)%4],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let k=L>=maxL-1e-6?Math.max(1,Math.round(n(pu.cant,2))):(L>=300?1:0);const out=[];
+   for(let j=0;j<k;j++){const m=L*(j+0.5)/k;if(tw<L/k-2)out.push([m-tw/2,m+tw/2])}return out});
+  const depths=passes(full,T.paso),[sx,sy]=pts[0];em.go(sx,sy);em.gz(zA);
+  for(const d of depths){const z=zAt(d),tz=useTabs&&d>tabDepth+1e-6?zAt(tabDepth):null;em.lin(sx,sy,z,T.fz);
+   pts.forEach((a,i)=>{const b=pts[(i+1)%4],L=Math.hypot(b[0]-a[0],b[1]-a[1]),P=t=>[a[0]+(b[0]-a[0])*t/L,a[1]+(b[1]-a[1])*t/L];
+    if(tz!==null)for(const [s,e] of seg[i]){let p=P(s);em.lin(p[0],p[1],z,T.fxy);em.lin(p[0],p[1],tz,T.fz);p=P(e);em.lin(p[0],p[1],tz,T.fxy);em.lin(p[0],p[1],z,T.fz)}
+    em.lin(b[0],b[1],z,T.fxy)})}
+  em.up()};
+ const Tp=toolT(c.herrPerfil);
+ if(!Tp)warn.push(`No existe la herramienta T${c.herrPerfil} para perfilar.`);
+ else if(n(c.sep)<Tp.d)warn.push(`La separación entre piezas (${c.sep} mm) es menor que la fresa de perfil (${Tp.d} mm): las piezas se tocarían.`);
+ for(const pl of S.placed){const p=pl.p,nm=p.nombre;
+  for(const o of p.ops){
+   const inside=(x,y)=>x>=-1e-6&&y>=-1e-6&&x<=p.w+1e-6&&y<=p.h+1e-6;
+   if(!(o.prof>0)){warn.push(`${nm}: ${o.tipo} sin profundidad.`);continue}
+   const depthsOf=T=>passes(depthOf(o.prof),T.paso);
+   if(o.tipo==='agujero'){
+    if(!inside(o.x,o.y)){warn.push(`${nm}: agujero fuera de la pieza.`);continue}
+    const [cx,cy]=xf(pl,o.x,o.y);const br=cfg.tools.find(t=>t.tipo==='broca'&&Math.abs(t.d-o.d)<0.05);
+    if(br){jobs.push({t:br.t,fase:1,run:em=>drill(em,br,cx,cy,depthsOf(br))});continue}
+    let T=toolT(c.herrCajeado);if(!T||T.tipo==='broca'||T.d>o.d+0.05)T=fresas.find(t=>t.d<=o.d+0.05);
+    if(!T){warn.push(`${nm}: no hay broca ni fresa para un agujero de ${o.d} mm.`);continue}
+    jobs.push({t:T.t,fase:2,run:em=>hole(em,T,cx,cy,o.d,depthsOf(T))})}
+   else if(o.tipo==='cajeado'){
+    if(!inside(o.x,o.y)||!inside(o.x+o.w,o.y+o.h)){warn.push(`${nm}: cajeado fuera de la pieza.`);continue}
+    const a=xf(pl,o.x,o.y),b=xf(pl,o.x+o.w,o.y+o.h),x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
+    let T=toolT(c.herrCajeado);const mm=Math.min(x1-x0,y1-y0);if(!T||T.tipo==='broca'||T.d>mm+1e-6)T=fresas.find(t=>t.d<=mm+1e-6);
+    if(!T){warn.push(`${nm}: cajeado más chico que todas las fresas.`);continue}
+    jobs.push({t:T.t,fase:3,run:em=>pocket(em,T,x0,y0,x1,y1,depthsOf(T))})}
+   else if(o.tipo==='ranura'){
+    if(!inside(o.x1,o.y1)||!inside(o.x2,o.y2)){warn.push(`${nm}: ranura fuera de la pieza.`);continue}
+    const a=xf(pl,o.x1,o.y1),b=xf(pl,o.x2,o.y2),an=n(o.ancho);
+    let T=(an>0&&fresas.find(t=>Math.abs(t.d-an)<0.05))||toolT(c.herrRanura);if(!T||T.tipo==='broca')T=fresas[fresas.length-1];
+    if(!T){warn.push(`${nm}: no hay fresa para la ranura.`);continue}
+    if(an>T.d+0.05){const hor=Math.abs(a[1]-b[1])<1e-6,ver=Math.abs(a[0]-b[0])<1e-6;
+     if(hor||ver){const x0=hor?Math.min(a[0],b[0]):a[0]-an/2,x1=hor?Math.max(a[0],b[0]):a[0]+an/2,y0=ver?Math.min(a[1],b[1]):a[1]-an/2,y1=ver?Math.max(a[1],b[1]):a[1]+an/2;
+      jobs.push({t:T.t,fase:2,run:em=>pocket(em,T,x0,y0,x1,y1,depthsOf(T))});continue}
+     warn.push(`${nm}: ranura inclinada de ${an} mm hecha en una sola pasada de ${T.d} mm.`)}
+    jobs.push({t:T.t,fase:2,run:em=>line(em,T,a,b,depthsOf(T))})}}
+  if(Tp)jobs.push({t:Tp.t,fase:9,area:pl.w*pl.h,run:em=>profile(em,Tp,pl)})}
+ jobs.sort((a,b)=>(a.fase===9)-(b.fase===9)||(a.fase===9?a.area-b.area:(a.t-b.t)||(a.fase-b.fase)));
+ const em=Em(zS),zs=f3(zS);em.L.push(...fill(c.header,{PROY:clean(proj.nombre),N:N,MAT:clean(mat.nombre),ZS:zs}).split('\n'));
+ let cur=null,changes=0;
+ for(const j of jobs){if(j.t!==cur){const T=toolT(j.t);em.L.push(`(T${T.t} ${clean(T.nombre)} D${f3(T.d)})`,...fill(c.toolchange,{T:T.t,S:Math.round(T.rpm),ZS:zs}).split('\n'));em.reset();cur=j.t;changes++}j.run(em)}
+ em.up();em.L.push(...fill(c.footer,{ZS:zs}).split('\n'));
+ return{code:em.L.join('\n')+'\n',paths:em.paths,min:em.st.min+changes*n(c.cambio),changes,warn,tools:[...new Set(jobs.map(j=>j.t))]}}
+
+/* ---------- laca y presupuesto ---------- */
+function laca(){const rows=[],by={};for(const p of proj.piezas){const f=finById(p.fin);if(!f||!(p.caras>0||p.cantos))continue;const esp=n(matById(p.mat)?.esp,18);
+  const u=(p.caras*p.w*p.h+(p.cantos?2*(p.w+p.h)*esp:0))/1e6;rows.push({p,f,u,t:u*p.cant});(by[f.id]||={f,m2:0}).m2+=u*p.cant}
+ const fins=Object.values(by).map(o=>{const L=o.m2*n(o.f.manos)/Math.max(0.1,n(o.f.rend,8));return{...o,L,cMat:L*n(o.f.precioL),cCab:o.m2*n(o.f.precioM2)}});
+ return{rows,fins,m2:fins.reduce((a,o)=>a+o.m2,0),costo:fins.reduce((a,o)=>a+o.cMat+o.cCab,0)}}
+function compute(){const N=nest(),progs=[];
+ for(const g of N.groups)g.sheets.forEach((S,k)=>{S.prog=sheetProgram(S,g.mat,k+1);progs.push({g,S,k,key:g.mat.id+'-'+(k+1)})});
+ const L=laca(),c=cfg.cnc,min=progs.reduce((a,p)=>a+p.S.prog.min,0);
+ const placas=N.groups.map(g=>({g,cant:g.sheets.length,costo:g.sheets.length*n(g.mat.precio)}));
+ const lines=[...placas.map(p=>({d:`${p.g.mat.nombre}: ${p.cant} placa${p.cant>1?'s':''} ${p.g.mat.largo}×${p.g.mat.ancho}`,v:p.costo})),
+  {d:`Mecanizado CNC: ${fmtMin(min)} a ${money(c.costoHora)}/h`,v:min/60*n(c.costoHora)},
+  ...L.fins.map(o=>({d:`Laqueado ${o.f.nombre}: ${num(o.m2)} m²`,v:o.cMat+o.cCab})),
+  ...proj.extras.map(e=>({d:e.desc||'Extra',v:n(e.monto)}))];
+ const sub=lines.reduce((a,l)=>a+l.v,0),gan=sub*n(c.ganancia)/100,neto=sub+gan,iva=neto*n(c.iva)/100;
+ R={N,progs,L,min,placas,lines,sub,gan,neto,iva,total:neto+iva}}
+
+/* ---------- dibujo ---------- */
+function opsSvg(ops,M){return ops.map(o=>{if(o.tipo==='agujero'){const [x,y]=M(o.x,o.y);return`<circle cx="${x}" cy="${y}" r="${o.d/2}" class="oh"/>`}
+ if(o.tipo==='cajeado'){const a=M(o.x,o.y),b=M(o.x+o.w,o.y+o.h);return`<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(a[0]-b[0])}" height="${Math.abs(a[1]-b[1])}" class="oc"/>`}
+ const a=M(o.x1,o.y1),b=M(o.x2,o.y2);return`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke-width="${n(o.ancho)||6}" class="or"/>`}).join('')}
+function pieceSvg(p){const pd=Math.max(p.w,p.h)*0.04;return`<svg class="mini" viewBox="${-pd} ${-pd} ${p.w+2*pd} ${p.h+2*pd}" role="img" aria-label="Vista de ${esc(p.nombre)}"><rect width="${p.w}" height="${p.h}" class="pc"/>${opsSvg(p.ops,(x,y)=>[x,p.h-y])}</svg>`}
+function sheetSvg(S,mat,tp){const L=mat.largo,A=mat.ancho,Y=y=>A-y,mg=n(cfg.cnc.margen);let s=`<svg class="sheet" viewBox="-12 -12 ${L+24} ${A+24}" role="img" aria-label="Placa ${esc(mat.nombre)}"><rect width="${L}" height="${A}" class="sh"/><rect x="${mg}" y="${mg}" width="${L-2*mg}" height="${A-2*mg}" class="mg"/>`;
+ for(const pl of S.placed){s+=`<rect x="${pl.x}" y="${Y(pl.y+pl.h)}" width="${pl.w}" height="${pl.h}" class="pc"/>`+opsSvg(pl.p.ops,(x,y)=>{const q=xf(pl,x,y);return[q[0],Y(q[1])]})}
+ if(tp)for(const P of S.prog.paths)s+=`<polyline class="tp" points="${P.map(p=>f3(p[0])+','+f3(Y(p[1]))).join(' ')}"/>`;
+ for(const pl of S.placed){const fs=Math.max(16,Math.min(64,Math.min(pl.w,pl.h)/4.2)),cx=pl.x+pl.w/2,cy=Y(pl.y+pl.h/2);
+  s+=`<text class="pl" x="${cx}" y="${cy-fs*0.55}" font-size="${fs}">${esc(pl.p.nombre)}</text><text class="pl" x="${cx}" y="${cy+fs*0.6}" font-size="${fs*0.8}" font-weight="500">${pl.p.w}×${pl.p.h}${pl.r?' ↻':''}</text>`}
+ return s+'</svg>'}
+
+/* ---------- vistas ---------- */
+const sel=(fk,v,opts,isNum)=>`<select data-fk="${fk}"${isNum?' data-t="n"':''}>${opts.map(([a,l])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const inp=(fk,v,isNum,cls='',ph='')=>`<input data-fk="${fk}"${isNum?' data-t="n" inputmode="decimal"':''} class="${cls}" value="${esc(v)}" placeholder="${esc(ph)}" aria-label="${esc(ph||fk.split('|').pop())}">`;
+const chk=(fk,v)=>`<input type="checkbox" data-fk="${fk}"${v?' checked':''} aria-label="${esc(fk.split('|').pop())}">`;
+const matOpts=()=>cfg.materials.map(m=>[m.id,m.nombre]);
+const finOpts=()=>[['','—'],...cfg.finishes.map(f=>[f.id,f.nombre])];
+const toolOpts=(f)=>cfg.tools.filter(f||(()=>true)).map(t=>[t.t,`T${t.t} ${t.nombre}`]);
+function etab(list,cols,rows){return`<div class="scroll"><table class="et"><thead><tr>${cols.map(c=>`<th>${c.l}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr>${cols.map(c=>{const fk=`${list}|${i}|${c.k}`;return`<td>${c.t==='sel'?sel(fk,r[c.k],c.o(),c.num):c.t==='chk'?chk(fk,r[c.k]):inp(fk,r[c.k],c.t==='n',c.cls||'',c.l)}</td>`}).join('')}<td><button class="x" data-del="${list}|${i}" aria-label="Borrar fila">✕</button></td></tr>`).join('')}</tbody></table></div>`}
+
+const LQ=p=>String(p.caras)+(p.cantos?'c':'');
+const LQO=[['0','Sin laca'],['1','1 cara'],['1c','1 cara + cantos'],['2','2 caras'],['2c','2 caras + cantos']];
+const OPN={agujero:'Agujero',cajeado:'Cajeado',ranura:'Ranura'};
+const LBL={x:'X',y:'Y',d:'Ø',prof:'Prof.',w:'Ancho',h:'Alto',x1:'X inicio',y1:'Y inicio',x2:'X fin',y2:'Y fin',ancho:'Ancho'};
+const openSec=new Set(['placas']);
+function rKpis(){const pl=R.placas.map(p=>`${p.cant} ${p.g.mat.nombre}`).join(' · ')||'sin piezas';
+ $('#kpis').innerHTML=`<div><b>${R.placas.reduce((a,p)=>a+p.cant,0)} placas</b><span>${esc(pl)}</span></div><div><b>${num(R.L.m2)} m²</b><span>de laca</span></div><div><b>${fmtMin(R.min)}</b><span>de router</span></div><div><b>${money(R.total)}</b><span>precio final${n(cfg.cnc.iva)?' con IVA':''}</span></div>`}
+function rPiezas(){$('#ejemplo').textContent=proj.ejemplo?'Esto es un ejemplo con precios de muestra. Para empezar el tuyo: Mis trabajos → Trabajo nuevo.':'Revisá y corregí lo que haga falta: todo se recalcula solo.';
+ $('#piezas').innerHTML=proj.piezas.length?`<div class="scroll"><table class="pz"><thead><tr><th>Pieza</th><th>Medida (mm)</th><th class="num">Cant.</th><th>Material</th><th>Laca</th><th>Veta</th><th>Mecanizado</th><th></th></tr></thead><tbody>${proj.piezas.map((p,i)=>{const op=openOps.has(p.id),k=p.ops.length;
+  return`<tr><td>${inp(`piezas|${i}|nombre`,p.nombre,0,'nm','Nombre')}</td><td><div class="mx">${inp(`piezas|${i}|w`,p.w,1,'d','Ancho')}×${inp(`piezas|${i}|h`,p.h,1,'d','Alto')}</div></td><td>${inp(`piezas|${i}|cant`,p.cant,1,'d','Cantidad')}</td>
+  <td>${sel(`piezas|${i}|mat`,p.mat,matOpts())}</td><td><div class="lq">${sel(`lq|${i}`,LQ(p),LQO)}${(p.caras||p.cantos)?sel(`piezas|${i}|fin`,p.fin,finOpts()):''}</div></td><td>${chk(`veta|${i}`,!p.rot)}</td>
+  <td><button data-ops="${esc(p.id)}" aria-expanded="${op}">${k?`Ver (${k})`:'Agregar'} ${op?'▴':'▾'}</button></td><td><button class="x" data-del="piezas|${i}" aria-label="Borrar pieza">✕</button></td></tr>`+
+  (op?`<tr class="opsrow"><td colspan="8"><div class="ops"><div>${p.ops.map((o,j)=>`<div class="op"><b>${OPN[o.tipo]}</b>${OPF[o.tipo].map(f=>`<label>${LBL[f]}<input data-fk="ops|${i}|${j}|${f}" data-t="n" inputmode="decimal" value="${esc(o[f])}"></label>`).join('')}<button class="x" data-delop="${i}|${j}" aria-label="Borrar">✕</button></div>`).join('')||'<p class="muted">Solo se corta el contorno de la pieza.</p>'}
+  <div class="row">${Object.keys(OPF).map(t=>`<button data-addop="${i}|${t}">+ ${OPN[t]}</button>`).join('')}</div><p class="hint">Medidas en mm desde la esquina inferior izquierda de la pieza. Si la profundidad es igual o mayor al espesor, atraviesa la placa.</p></div><div>${pieceSvg(p)}</div></div></td></tr>`:'')}).join('')}</tbody></table></div>
+  <p class="hint">Veta tildada: la pieza no se gira al acomodarla en la placa.</p>`:'<p class="empty">Todavía no hay piezas. Contale el trabajo al chat o agregalas a mano.</p>';
+ $('#undo').hidden=!undoBuf}
+function rPlacas(){const tp=!!rPlacas.tp;let h=`<div class="row" style="margin:0 0 4px;justify-content:space-between"><p class="hint" style="margin:0">Las placas que hay que comprar para este trabajo. El corte y el código G los prepara Diseño CNC.</p><label class="row" style="margin:0;font:400 14px Jost"><input type="checkbox" id="showTp"${tp?' checked':''}> Ver recorrido de la fresa</label></div>`;
+ if(R.N.orphan.length)h+=`<div class="warn">Piezas con un material que ya no existe: ${esc(R.N.orphan.join(', '))}.</div>`;
+ for(const g of R.N.groups){const i=cfg.materials.indexOf(g.mat),u=g.sheets.reduce((a,S)=>a+S.used,0)/Math.max(1,g.sheets.length);
+  h+=`<div class="matbar"><h3>${esc(g.mat.nombre)}: ${g.sheets.length} placa${g.sheets.length>1?'s':''}</h3><label>Medida ${inp(`materials|${i}|largo`,g.mat.largo,1,'','Largo')} × ${inp(`materials|${i}|ancho`,g.mat.ancho,1,'','Ancho')}</label><span class="tag">${num(u*100,0)} % aprovechado</span><span class="tag">${money(g.sheets.length*n(g.mat.precio))}</span></div>`;
+  if(g.fail.length)h+=`<div class="warn">No entran en la placa: ${esc(g.fail.join(', '))}. Agrandá la medida de la placa o revisá la pieza.</div>`;
+  h+=`<div class="sheets">${g.sheets.map((S,k)=>{const key=g.mat.id+'-'+(k+1);return`<div class="sc"><header><b>Placa ${k+1}</b><span>${S.placed.length} piezas · ${num(S.used*100,0)} % · ${fmtMin(S.prog.min)}</span></header>${sheetSvg(S,g.mat,tp)}</div>`}).join('')}</div>`}
+ $('#placas').innerHTML=R.N.groups.length?h:'<p class="empty">Cuando haya piezas, acá ves cómo entran en las placas y descargás el corte.</p>'}
+function lacaHtml(){const L=R.L;if(!L.rows.length)return'<p class="muted">Ninguna pieza lleva laca.</p>';
+ return`<div class="scroll"><table><thead><tr><th>Pieza</th><th>Terminación</th><th class="num">m²</th></tr></thead><tbody>${L.rows.map(r=>`<tr><td>${esc(r.p.nombre)} ×${r.p.cant} · ${LQO.find(o=>o[0]===LQ(r.p))?.[1]||''}</td><td>${esc(r.f.nombre)}</td><td class="num">${num(r.t,2)}</td></tr>`).join('')}</tbody></table></div>
+ <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Terminación</th><th class="num">m²</th><th class="num">Litros</th><th class="num">Laca</th><th class="num">Cabina</th></tr></thead><tbody>${L.fins.map(o=>`<tr><td>${esc(o.f.nombre)} · ${o.f.manos} manos</td><td class="num">${num(o.m2)}</td><td class="num">${num(o.L,1)}</td><td class="num">${money(o.cMat)}</td><td class="num">${money(o.cCab)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="hint">m² = caras × ancho × alto, más perímetro × espesor si se laquean los cantos. Litros = m² × manos ÷ rendimiento.</p>`}
+function clientText(){const k=1+n(cfg.cnc.ganancia)/100,ls=R.lines.filter(l=>l.v>0);
+ return[`PRESUPUESTO METROMADERAS: ${proj.nombre}`,proj.cliente?`Cliente: ${proj.cliente}`:'',new Date().toLocaleDateString('es-AR'),'',...ls.map(l=>`• ${l.d.replace(/ a \S+ \S+\/h$/,'')}: ${money(l.v*k)}`),'',n(cfg.cnc.iva)?`Subtotal: ${money(R.neto)}\nIVA ${cfg.cnc.iva} %: ${money(R.iva)}`:'',`TOTAL: ${money(R.total)}`].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n')}
+function rPres(){const c=cfg.cnc;$('#pres').innerHTML=`<div class="qgrid"><div class="panel"><h2>${esc(proj.nombre)}${proj.cliente?' · '+esc(proj.cliente):''}</h2><p class="sub">Precio final para el cliente</p><div class="big">${money(R.total)}</div>
+ <div class="scroll"><table><tbody>${R.lines.map(l=>`<tr><td>${esc(l.d)}</td><td class="num">${money(l.v)}</td></tr>`).join('')}
+ <tr class="tot"><td>Costo</td><td class="num">${money(R.sub)}</td></tr><tr><td>Ganancia ${num(c.ganancia)} %</td><td class="num">${money(R.gan)}</td></tr>${n(c.iva)?`<tr><td>IVA ${num(c.iva)} %</td><td class="num">${money(R.iva)}</td></tr>`:''}<tr class="tot g"><td>Total</td><td class="num">${money(R.total)}</td></tr></tbody></table></div>
+ <div class="set" style="margin-top:16px"><label>Ganancia %${inp('cnc|ganancia',c.ganancia,1)}</label><label>IVA %${inp('cnc|iva',c.iva,1)}</label></div>
+ <details class="code"><summary>Ver detalle de laca</summary>${lacaHtml()}</details></div>
+ <div class="stack2"><div class="panel"><h3>Extras</h3><p class="sub">Herrajes, flete, colocación…</p>${etab('extras',[{k:'desc',l:'Concepto',cls:'w'},{k:'monto',l:'Monto',t:'n'}],proj.extras)}<div class="row"><button data-add="extras">+ Extra</button></div></div>
+ <div class="panel"><h3>Para mandar al cliente</h3><p class="sub">Sin tus costos internos: cada línea ya lleva la ganancia.</p><pre class="gc" style="white-space:pre-wrap"><code id="cliTxt"></code></pre><div class="row"><button id="cliCopy" class="pri">Copiar texto</button><button data-dltxt="1">Descargar .txt</button></div></div></div></div>`;
+ $('#cliTxt').textContent=clientText()}
+function rAjustes(){const c=cfg.cnc,f=(k,l,o)=>`<label>${l}${o?sel('cnc|'+k,c[k],o[0],o[1]):inp('cnc|'+k,c[k],1)}</label>`,fr=[toolOpts(t=>t.tipo!=='broca'),1];
+ const sec=(id,t,s,body)=>`<details class="panel" data-sec="${id}"${openSec.has(id)?' open':''}><summary><div><h2>${t}</h2><p class="sub">${s}</p></div></summary>${body}</details>`;
+ $('#ajustes').innerHTML=
+ sec('placas','Placas y precios','Medida y precio de la placa que comprás.',`${etab('materials',[{k:'nombre',l:'Material',cls:'w'},{k:'esp',l:'Espesor',t:'n'},{k:'largo',l:'Largo',t:'n'},{k:'ancho',l:'Ancho',t:'n'},{k:'precio',l:'Precio placa',t:'n'}],cfg.materials)}<div class="row"><button data-add="materials">+ Material</button></div>
+  <div class="set" style="margin-top:16px">${f('costoHora','Hora de router ($)')}<label>Moneda${inp('cnc|moneda',c.moneda)}</label></div>`)+
+ sec('laca','Laca','Precio de cabina por m² y de la laca por litro.',`${etab('finishes',[{k:'nombre',l:'Terminación',cls:'w'},{k:'precioM2',l:'Cabina $/m²',t:'n'},{k:'precioL',l:'Laca $/litro',t:'n'},{k:'rend',l:'Rinde m²/l',t:'n'},{k:'manos',l:'Manos',t:'n'}],cfg.finishes)}<div class="row"><button data-add="finishes">+ Terminación</button></div>`)+
+ sec('herr','Herramientas','Las fresas y brocas del cargador automático (T = posición).',`${etab('tools',[{k:'t',l:'T',t:'n'},{k:'nombre',l:'Nombre',cls:'w'},{k:'tipo',l:'Tipo',t:'sel',o:()=>[['fresa','Fresa'],['broca','Broca']]},{k:'d',l:'Ø mm',t:'n'},{k:'rpm',l:'RPM',t:'n'},{k:'fxy',l:'Avance',t:'n'},{k:'fz',l:'Bajada',t:'n'},{k:'paso',l:'Prof. por pasada',t:'n'},{k:'so',l:'Solape %',t:'n'}],cfg.tools)}<div class="row"><button data-add="tools">+ Herramienta</button></div>
+  <div class="set" style="margin-top:16px">${f('herrPerfil','Fresa para el contorno',fr)}${f('herrCajeado','Fresa para cajeados y agujeros',fr)}${f('herrRanura','Fresa para ranuras',fr)}</div>`)+
+ sec('corte','Corte','Puentes, separación y referencias de la máquina.',`<div class="set"><label>Dejar puentes${sel('puentes|on',c.puentes.on?'1':'',[['1','Sí'],['','No']])}</label><label>Puentes por lado largo${inp('puentes|cant',c.puentes.cant,1)}</label><label>Ancho del puente mm${inp('puentes|ancho',c.puentes.ancho,1)}</label><label>Alto del puente mm${inp('puentes|alto',c.puentes.alto,1)}</label>
+  ${f('sep','Separación entre piezas mm')}${f('margen','Margen del borde de placa mm')}${f('sobrepaso','Pasar de la placa mm')}${f('zSeg','Altura segura Z mm')}
+  ${f('zRef','Z0 en',[[['material','Cara de la placa'],['mesa','Mesa de sacrificio']]])}${f('sentido','Sentido de corte',[[['ascendente','Ascendente (climb)'],['convencional','Convencional']]])}${f('cambio','Minutos por cambio de herramienta')}</div>`)}
+function rChat(){const m=$('#msgs');m.innerHTML=proj.chat.map((x,i)=>`<div class="m ${x.role==='user'?'u':'a'}" data-i="${i}"></div>`).join('');
+ m.querySelectorAll('.m').forEach(el=>{const x=proj.chat[el.dataset.i];el.textContent=x.text;if(x.ap){const s=document.createElement('span');s.className='ap';s.textContent=x.ap;el.appendChild(s)}if(x.imgs)for(const u of x.imgs){const im=document.createElement('img');im.src=u;im.alt='plano';el.appendChild(im)}});
+ m.scrollTop=m.scrollHeight;
+ $('#sug').innerHTML=['Armá las piezas del plano','Agregá agujeros para estantes en los laterales','¿Cuántas placas tengo que comprar?'].map(s=>`<button data-sug="${esc(s)}">${esc(s)}</button>`).join('');
+ $('#att').innerHTML=atts.map((a,i)=>`<span>${esc(a.name)} <button class="x" data-rmatt="${i}" aria-label="Quitar">✕</button></span>`).join('')}
+function renderAll(keepFocus){const fk=keepFocus&&document.activeElement?.dataset?.fk;compute();
+ $('#pNom').value=proj.nombre;$('#pCli').value=proj.cliente;rKpis();rPiezas();rPlacas();rPres();rAjustes();
+ if(fk){const q=`[data-fk="${CSS.escape(fk)}"]`,el=document.querySelector('.view.on '+q)||document.querySelector('.top '+q);el?.focus()}}
+
+/* ---------- guardado ---------- */
+const ST={db:null,col:null,ready:false,dirtyC:false,dirtyP:false};
+const setSt=t=>$('#saveSt').textContent=t;
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function lsLoad(){const c=ls.get('tcnc_cfg');if(c)cfg=merge(DEF_CFG,c);const all=ls.get('tcnc_projs')||{},a=ls.get('tcnc_actual');if(a&&all[a])proj=normProj(all[a])}
+function lsSave(){ls.set('tcnc_cfg',cfg);const all=ls.get('tcnc_projs')||{};all[proj.id]=proj;ls.set('tcnc_projs',all);ls.set('tcnc_actual',proj.id)}
+let saveT=null;
+function save(kind){if(kind==='c')ST.dirtyC=true;else ST.dirtyP=true;clearTimeout(saveT);saveT=setTimeout(flush,1200)}
+async function flush(){lsSave();if(!ST.ready){if(!ST.db)setSt('Guardado en este navegador');return}
+ try{setSt('Guardando…');if(ST.dirtyC){ST.dirtyC=false;await ST.col.doc('config').set(clone(cfg))}if(ST.dirtyP){ST.dirtyP=false;await ST.col.doc('p_'+proj.id).set({...clone(proj),chat:proj.chat.map(({imgs,...x})=>x).slice(-30),fecha:Date.now()});await ST.col.doc('estado').set({actual:proj.id})}setSt('Guardado en tu cuenta')}
+ catch(e){setSt('No se pudo guardar en la cuenta; queda en este navegador')}}
+async function dbInit(){if(!window.claude?.use)return;try{const u=await claude.use('user'),d=await claude.use('db');if(!u||!d)return;const id=await u.id();if(!id)return;
+ ST.db=d;ST.col=d.collection('data/users/'+id);setSt('Leyendo tu cuenta…');
+ const to=new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),10000));
+ const [c,e]=await Promise.race([Promise.all([ST.col.doc('config').get(),ST.col.doc('estado').get()]),to]);
+ if(c.exists)cfg=merge(DEF_CFG,c.data());
+ if(e.exists){const ps=await ST.col.doc('p_'+e.data().actual).get();if(ps.exists)proj=normProj(ps.data())}
+ ST.ready=true;if(!c.exists)ST.dirtyC=ST.dirtyC||!!ls.get('tcnc_cfg');if(!e.exists)ST.dirtyP=ST.dirtyP||!proj.ejemplo;
+ rChat();renderAll();if(ST.dirtyC||ST.dirtyP)flush();else setSt('Guardado en tu cuenta')}catch(err){ST.db=null;setSt('Guardado solo en este navegador')}}
+async function listProjects(){let out=[];if(ST.ready){try{const q=await ST.col.get();out=q.docs.filter(d=>d.id.startsWith('p_')).map(d=>d.data())}catch(e){}}
+ else out=Object.values(ls.get('tcnc_projs')||{});if(!out.some(p=>p.id===proj.id))out.unshift(proj);return out.sort((a,b)=>(b.fecha||0)-(a.fecha||0))}
+async function openProjects(){$('#ov').classList.add('on');$('#plist').innerHTML='<p class="muted">Cargando…</p>';const L=await listProjects();
+ $('#plist').innerHTML='';for(const p of L){const r=document.createElement('div'),t=document.createElement('span');t.textContent=`${p.nombre}${p.cliente?' · '+p.cliente:''} (${(p.piezas||[]).length} piezas)`;r.appendChild(t);
+  const b=document.createElement('button');b.textContent=p.id===proj.id?'Abierto':'Abrir';b.disabled=p.id===proj.id;b.onclick=()=>{proj=normProj(p);undoBuf=null;$('#ov').classList.remove('on');save('p');rChat();renderAll()};r.appendChild(b);$('#plist').appendChild(r)}}
+
+/* ---------- chat con Claude ---------- */
+let sampleFn=null,dlFn=null;
+if(window.claude?.use){claude.use('sample').then(s=>{sampleFn=s;if(!s)$('#chatSt').textContent='El chat funciona al abrir la app dentro de Claude.'}).catch(()=>{});claude.use('downloads').then(d=>dlFn=d).catch(()=>{})}
+else $('#chatSt').textContent='El chat funciona al abrir la app dentro de Claude.';
+async function toJpeg(src,max=1800){const im=await createImageBitmap(src),k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);return new Promise(r=>cv.toBlob(r,'image/jpeg',0.85))}
+const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+async function pdfImgs(file){const V='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';if(!window.pdfjsLib){await loadScript(V+'pdf.min.js');await loadScript(V+'pdf.worker.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=V+'pdf.worker.min.js'}
+ const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+ for(let i=1;i<=Math.min(4,pdf.numPages);i++){const pg=await pdf.getPage(i),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(3,1800/Math.max(v0.width,v0.height))}),cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;
+  await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;out.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85)))}return out}
+$('#file').addEventListener('change',async e=>{for(const f of e.target.files){try{const bl=f.type==='application/pdf'?await pdfImgs(f):[await toJpeg(f)];bl.forEach((b,i)=>atts.push({name:bl.length>1?`${f.name} p${i+1}`:f.name,blob:b,url:URL.createObjectURL(b)}))}catch(err){toast('No se pudo leer '+f.name)}}e.target.value='';rChat()});
+function prompt(text,nImg){const ctx={materiales:cfg.materials.map(({id,nombre,esp,largo,ancho})=>({id,nombre,esp,largo,ancho})),herramientas:cfg.tools.map(({t,nombre,tipo,d})=>({t,nombre,tipo,d})),
+ terminaciones:cfg.finishes.map(({id,nombre})=>({id,nombre})),cnc:{herrPerfil:cfg.cnc.herrPerfil,herrCajeado:cfg.cnc.herrCajeado,herrRanura:cfg.cnc.herrRanura,sentido:cfg.cnc.sentido,sobrepaso:cfg.cnc.sobrepaso,puentes:cfg.cnc.puentes},
+ piezas:proj.piezas.map(({id,...p})=>p)};
+ const hist=proj.chat.slice(-12).map(m=>`${m.role==='user'?'USUARIO':'ASISTENTE'}: ${m.text}`).join('\n');
+ return`Sos el asistente del taller de Metromaderas, una carpintería con router CNC (NC Studio con cambio automático de herramienta, todo en mm). Ayudás a interpretar planos y pedidos, armar el despiece, definir mecanizados y preparar la cotización. Hablás en español rioplatense, breve y concreto.
+
+Respondé SOLO con un objeto JSON válido, sin texto antes ni después, con esta forma:
+{"respuesta": "texto para el usuario", "piezas": null o [lista COMPLETA de piezas], "cnc": null o {cambios}}
+
+- Si "piezas" no es null, REEMPLAZA todo el despiece: incluí también las piezas que no cambian.
+- Pieza: {"nombre", "w" ancho en mm (eje X), "h" alto o largo en mm (eje Y), "cant", "mat" (id de material de la lista), "caras" (0, 1 o 2 caras laqueadas), "cantos" (true si se laquean los cantos), "fin" (id de terminación o ""), "rot" (false si tiene veta y no se puede girar), "ops": [...]}.
+- Operaciones en coordenadas de la pieza, origen en la esquina inferior izquierda de la cara que queda arriba en la máquina, mm:
+  {"tipo":"agujero","x","y","d","prof"} centro y diámetro;
+  {"tipo":"cajeado","x","y","w","h","prof"} rectángulo desde su esquina inferior izquierda;
+  {"tipo":"ranura","x1","y1","x2","y2","ancho","prof"} eje de la ranura.
+  prof igual o mayor al espesor = pasante. El corte del contorno exterior de cada pieza lo agrega el programa: no lo pongas.
+- "cnc" puede cambiar: herrPerfil, herrCajeado, herrRanura (número T de la lista), sentido ("ascendente" o "convencional"), sobrepaso (mm), puentes {"on","cant","ancho","alto"}.
+- Al despiezar descontá espesores (un módulo de 600 de ancho con laterales de 18 lleva base y estantes de 564). Usá prácticas estándar de carpintería (sistema 32: agujeros de 5 mm a 37 mm del frente y paso 32; cazoleta de bisagra 35 mm a 22,5 mm del borde y 12 de profundidad; fondo de 5,5 mm en ranura de 6 × 8).
+- Si falta una medida importante y no se puede deducir, no la inventes: preguntá en "respuesta" y dejá "piezas" en null, o usá una medida estándar y avisalo.
+- Si te consultan cantidades, laca o costos, respondé con lo que se deduce del despiece; la app calcula placas, m² y precio.
+${nImg?`- Se adjuntan ${nImg} imagen(es) del plano: leé cotas, cantidades y notas con cuidado.\n`:''}
+DATOS ACTUALES:
+${JSON.stringify(ctx)}
+
+CONVERSACIÓN PREVIA:
+${hist||'(ninguna)'}
+
+MENSAJE NUEVO DEL USUARIO:
+${text}`}
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('sin JSON');return JSON.parse(t.slice(a,b+1))}
+async function send(text){text=text.trim();if(busy||(!text&&!atts.length))return;
+ if(!sampleFn){toast('El chat funciona al abrir la app dentro de Claude.');return}
+ busy=true;$('#send').disabled=true;const imgs=atts.slice();atts=[];
+ proj.chat.push({role:'user',text:text||'Interpretá el plano adjunto.',imgs:imgs.map(a=>a.url)});$('#txt').value='';rChat();$('#chatSt').textContent='Pensando…';
+ try{let canImg=false;try{canImg=!!(await sampleFn.limits?.())?.images}catch(e){}
+  if(imgs.length&&!canImg)toast('Esta vista no permite mandar imágenes: va solo el texto.');
+  const opts={cache:false,modelTier:imgs.length?'complex':'default'};if(imgs.length&&canImg)opts.images=imgs.map(a=>a.blob);
+  const r=await sampleFn(prompt(text||'Interpretá el plano adjunto y armá el despiece.',opts.images?.length||0),opts);
+  let o;try{o=parseJSON(r.text)}catch(e){o={respuesta:r.text,piezas:null}}
+  const msg={role:'assistant',text:String(o.respuesta||'Listo.')};
+  if(Array.isArray(o.piezas)){undoBuf=clone(proj.piezas);proj.piezas=o.piezas.map(normPieza);proj.ejemplo=false;msg.ap=`Despiece actualizado: ${proj.piezas.length} piezas, ${proj.piezas.reduce((a,p)=>a+p.ops.length,0)} mecanizados.`}
+  if(o.cnc&&typeof o.cnc==='object'){const c=cfg.cnc,ok=[];for(const k of ['herrPerfil','herrCajeado','herrRanura','sobrepaso'])if(k in o.cnc&&isFinite(+o.cnc[k])){c[k]=+o.cnc[k];ok.push(k)}
+   if(['ascendente','convencional'].includes(o.cnc.sentido)){c.sentido=o.cnc.sentido;ok.push('sentido')}
+   if(o.cnc.puentes&&typeof o.cnc.puentes==='object'){for(const k of ['cant','ancho','alto'])if(isFinite(+o.cnc.puentes[k]))c.puentes[k]=+o.cnc.puentes[k];if('on' in o.cnc.puentes)c.puentes.on=!!o.cnc.puentes.on;ok.push('puentes')}
+   if(ok.length){msg.ap=(msg.ap?msg.ap+' ':'')+'Ajustes de corte cambiados: '+ok.join(', ')+'.';save('c')}}
+  proj.chat.push(msg)}
+ catch(err){proj.chat.push({role:'assistant',text:err?.code==='rate_limited'?'Hay muchas consultas seguidas. Probá de nuevo en un rato.':err?.code==='not_granted'?'No tengo permiso para usar el chat en esta vista.':'No pude responder: '+(err?.message||'error')+'. Probá de nuevo.'})}
+ busy=false;$('#send').disabled=false;$('#chatSt').textContent='';save('p');rChat();renderAll()}
+
+/* ---------- eventos ---------- */
+function target(fk){const a=fk.split('|');switch(a[0]){case'piezas':return[proj.piezas[a[1]],a[2],'p'];case'lq':case'veta':return[proj.piezas[a[1]],a[0],'p'];case'ops':return[proj.piezas[a[1]]?.ops[a[2]],a[3],'p'];case'extras':return[proj.extras[a[1]],a[2],'p'];
+ case'materials':case'tools':case'finishes':return[cfg[a[0]][a[1]],a[2],'c'];case'cnc':return[cfg.cnc,a[1],'c'];case'puentes':return[cfg.cnc.puentes,a[1],'c'];case'proj':return[proj,a[1],'p']}return[]}
+function setFrom(el){const fk=el.dataset.fk,[o,k,kind]=target(fk);if(!o)return;
+ if(k==='lq'){o.caras=parseInt(el.value)||0;o.cantos=el.value.endsWith('c');if((o.caras||o.cantos)&&!finById(o.fin))o.fin=cfg.finishes[0]?.id||''}
+ else if(k==='veta')o.rot=!el.checked;
+ else{let v=el.type==='checkbox'?el.checked:el.dataset.t==='n'?n(el.value):el.value;if(fk.startsWith('puentes|on'))v=!!el.value;if(k==='cant'&&fk.startsWith('piezas'))v=Math.max(1,Math.round(v));o[k]=v}
+ if(kind==='p')proj.ejemplo=false;save(kind)}
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset?.fk)return;setFrom(el);if(el.type!=='checkbox'&&el.tagName!=='SELECT'){compute();rKpis()}});
+document.addEventListener('change',e=>{const el=e.target;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(!el.dataset?.fk)return;setFrom(el);setTimeout(()=>renderAll(true),0)});
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset)return;if(d.dataset.sec)d.open?openSec.add(d.dataset.sec):openSec.delete(d.dataset.sec);
+ if(d.dataset.code&&d.open){const P=R.progs.find(p=>p.key===d.dataset.code),c=d.querySelector('code');if(P&&c&&!c.textContent)c.textContent=P.S.prog.code}},true);
+async function dlCode(name,text){if(!dlFn){try{await navigator.clipboard.writeText(text);toast('La descarga no está disponible acá: lo copié al portapapeles')}catch(e){toast('No se pudo descargar ni copiar')}return}
+ try{await dlFn.save({filename:name,data:text})}catch(e){toast('Descarga cancelada')}}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.del){const [l,i]=d.del.split('|');const arr=l==='piezas'?proj.piezas:l==='extras'?proj.extras:cfg[l];if(l==='piezas')undoBuf=clone(proj.piezas);if(l==='tools'&&arr.length<=1)return toast('Dejá al menos una herramienta');arr.splice(+i,1);save(l==='piezas'||l==='extras'?'p':'c');renderAll();return}
+ if(d.add){if(d.add==='extras')proj.extras.push({desc:'',monto:0});if(d.add==='materials')cfg.materials.push({id:uid(),nombre:'Nuevo material',esp:18,largo:2600,ancho:1830,precio:0});
+  if(d.add==='tools')cfg.tools.push({t:Math.max(0,...cfg.tools.map(t=>+t.t))+1,nombre:'Nueva fresa',tipo:'fresa',d:6,rpm:18000,fxy:3000,fz:1000,paso:5,so:40});if(d.add==='finishes')cfg.finishes.push({id:uid(),nombre:'Nueva terminación',precioM2:0,rend:8,precioL:0,manos:2});
+  save(d.add==='extras'?'p':'c');renderAll();return}
+ if(d.ops){openOps.has(d.ops)?openOps.delete(d.ops):openOps.add(d.ops);rPiezas();return}
+ if(d.addop){const [i,t]=d.addop.split('|'),p=proj.piezas[i];p.ops.push(t==='agujero'?{tipo:t,x:37,y:32,d:5,prof:12}:t==='cajeado'?{tipo:t,x:20,y:20,w:100,h:50,prof:6}:{tipo:t,x1:0,y1:20,x2:p.w,y2:20,ancho:6,prof:8});save('p');renderAll();return}
+ if(d.delop){const [i,j]=d.delop.split('|');proj.piezas[i].ops.splice(+j,1);save('p');renderAll();return}
+ if(d.dl){const P=R.progs.find(p=>p.key===d.dl);if(P)dlCode(`${slug(proj.nombre)}_${slug(P.g.mat.nombre)}_placa${P.k+1}.nc`,P.S.prog.code);return}
+ if(d.copy||b.id==='cliCopy'){const t=d.copy?(R.progs.find(p=>p.key===d.copy)?.S.prog.code||''):clientText();try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(err){toast('No se pudo copiar')}return}
+ if(d.dltxt){dlCode(`presupuesto_${slug(proj.nombre)}.txt`,clientText());return}
+ if(d.sug){$('#txt').value=d.sug;$('#txt').focus();return}
+ if(d.rmatt){atts.splice(+d.rmatt,1);rChat();return}
+ if(b.id==='resetCfg'){cfg=clone(DEF_CFG);save('c');renderAll();toast('Valores de fábrica restaurados');return}});
+$('#addP').onclick=()=>{proj.piezas.push(normPieza({nombre:'Pieza '+(proj.piezas.length+1),w:400,h:300,cant:1,mat:cfg.materials[0]?.id}));proj.ejemplo=false;save('p');renderAll()};
+$('#undo').onclick=()=>{if(!undoBuf)return;proj.piezas=undoBuf;undoBuf=null;save('p');renderAll()};
+$('#send').onclick=()=>send($('#txt').value);
+$('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send($('#txt').value)}});
+$('#bProy').onclick=openProjects;$('#ovX').onclick=()=>$('#ov').classList.remove('on');
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')$('#ov').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#ov').classList.remove('on')});
+$('#bNuevo').onclick=()=>{proj=normProj({nombre:'Trabajo nuevo',piezas:[],extras:[],chat:[{role:'assistant',text:'Trabajo nuevo. Contame qué hay que fabricar o cargá el plano.'}]});undoBuf=null;$('#ov').classList.remove('on');save('p');rChat();renderAll();location.hash='pedido'};
+$('#bDup').onclick=()=>{proj={...clone(proj),id:uid(),nombre:proj.nombre+' (copia)'};$('#ov').classList.remove('on');save('p');rChat();renderAll()};
+const VIEWS=['pedido','corte','presupuesto','ajustes'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'pedido';for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);document.querySelectorAll('.tabs a').forEach(a=>{const on=a.hash==='#'+v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+window.addEventListener('hashchange',route);
+lsLoad();rChat();renderAll();route();dbInit();
+}
+</script>
+</body>
+</html>

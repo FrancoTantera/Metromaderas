@@ -219,6 +219,12 @@ def index():
     return FileResponse(HERE / "static" / "index.html")
 
 
+@app.get("/admin")
+def admin():
+    """Metromaderas: la pestaña de administración (muebles, laca, placas y presupuestos)."""
+    return FileResponse(HERE / "static" / "admin.html")
+
+
 @app.get("/changelog.md")
 def changelog():
     """What's new, read from the one CHANGELOG.md in the repo — the published build copies it here too, so the
@@ -540,6 +546,23 @@ def _source(client: str, model: UploadFile | None, job: str, example: str) -> tu
     return job, jd, mpath
 
 
+def _mueble_source(client: str, params: str) -> tuple[str, pathlib.Path, pathlib.Path]:
+    """Metromaderas: el mueble paramétrico no parte de un modelo. El 3D muestra una caja de sus medidas, que se escribe
+    en un trabajo propio por cada juego de medidas."""
+    import trimesh
+    prm = json.loads(params or "{}")
+    dims = [float(prm.get(k) or d) for k, d in (("ancho", 600), ("profundidad", 560), ("alto", 720))]
+    job = "mueble_" + hashlib.sha256(json.dumps(dims).encode()).hexdigest()[:8]
+    jd = job_dir(client, job)
+    jd.mkdir(parents=True, exist_ok=True)
+    mpath = jd / "mueble.stl"
+    if not mpath.exists():
+        trimesh.creation.box(extents=dims).export(mpath)
+        (jd / "source.txt").write_text(str(mpath))
+        (jd / "name.txt").write_text("mueble.stl")
+    return job, jd, mpath
+
+
 def _log_timing(mode: str, mpath: pathlib.Path, plan: dict, took: float, prm: dict):
     """One line per slice in the server-side log, outside the served jobs tree; the parameters too when it was slow."""
     with open(JOBS.parent / "timing.log", "a") as f:
@@ -558,7 +581,7 @@ def slice_model(client: str = Form(...), mode: str = Form(...), params: str = Fo
     sweep()  # sweep first: it may drop this client's own stale
     cd.mkdir(parents=True, exist_ok=True)
     os.utime(cd)  # directory, and a slice starts it afresh
-    job, jd, mpath = _source(client, model, job, example)
+    job, jd, mpath = _mueble_source(client, params) if mode == "mueble" else _source(client, model, job, example)
     t0 = time.time()
     _building.file = cd / "progress.json"          # this thread's build reports its stages here, for /api/progress
     _building.model = None                         # …and the preview mesh, once this build has written it
@@ -566,6 +589,8 @@ def slice_model(client: str = Form(...), mode: str = Form(...), params: str = Fo
     _building.client, _building.n = client, n      # …and which slice it is, so a newer one can stop it
     try:
         prm = json.loads(params or "{}")
+        if mode == "mueble":                       # Metromaderas: placas enteras, sin retocar la caja que hace de modelo
+            prm.update(split=False, shrinkwrap=0, hollow=0, thicken=0, round=0, smooth=0, rotate=[0, 0, 0], size=[0, 0, 0], scale=1)
         # the name as it was uploaded (the copy on disk is renamed), engraved before every label; not kept in the session
         plan = build(mpath, mode, {**prm, "model_name": pathlib.Path(model_name(jd)).stem}, jd / "plan", mesh_out=jd / "model.stl")
     except Superseded:

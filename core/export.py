@@ -28,10 +28,11 @@ from .labels import label_box, label_rect, mark_rot, mark_size
 # The layers in the order a machine runs them, which is the order every file writes them in: the engravings (labels,
 # then the next layer's outline), the scores, the holes, and the outlines last, so no part drops out of the sheet
 # before its holes are cut. FRAME, the sheet's border and title, is first and never run: it shows where the sheet is.
-ORDER = ("FRAME", "LABEL", "GUIDE", "SCORE", "INNER", "OUTER")
-COLORS = {"FRAME": "#808080", "LABEL": "#ff0000", "GUIDE": "#ff8800", "SCORE": "#d4a800", "INNER": "#00aa00", "OUTER": "#0055ff"}
+ORDER = ("FRAME", "LABEL", "GUIDE", "SCORE", "DRILL", "POCKET", "INNER", "OUTER")
+COLORS = {"FRAME": "#808080", "LABEL": "#ff0000", "GUIDE": "#ff8800", "SCORE": "#d4a800", "DRILL": "#cc00cc", "POCKET": "#00aaaa",
+          "INNER": "#00aa00", "OUTER": "#0055ff"}
 RGB = {k: tuple(int(v[i:i + 2], 16) / 255 for i in (1, 3, 5)) for k, v in COLORS.items()}
-ACI = {"FRAME": 8, "LABEL": 1, "GUIDE": 30, "SCORE": 2, "INNER": 3, "OUTER": 5}
+ACI = {"FRAME": 8, "LABEL": 1, "GUIDE": 30, "SCORE": 2, "DRILL": 6, "POCKET": 4, "INNER": 3, "OUTER": 5}
 UNIT = {"mm": 1.0, "cm": 0.1, "in": 1 / 25.4}
 PT = 72 / 25.4
 
@@ -180,6 +181,11 @@ LINE_LAYER = {"guide": "GUIDE", "orient": "LABEL"}   # a line's layer by its sty
 
 
 def line_layer(style):
+    # Metromaderas (mueble): "drill:<Ø>:<prof>" = agujero ciego, "groove:<ancho>:<prof>" = ranura ciega
+    if style.startswith("drill:"):
+        return "DRILL"
+    if style.startswith("groove:"):
+        return "POCKET"
     return LINE_LAYER.get(style, "SCORE")
 
 

@@ -1,0 +1,5 @@
+/* Metromaderas: la barra de las dos pestañas y los colores de la marca sobre Lamina */
+.mmbar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 14px;background:#575757;border-bottom:3px solid #ff931e;font:500 15px Jost,Inter,system-ui,sans-serif}
+.mmbar .mmlogo{display:flex;align-items:center;color:#fff;margin-right:16px}.mmbar .mmlogo svg{height:30px;width:auto;display:block}.mmbar .iso{fill:#ff931e}
+.mmbar a.tab{color:#f0f0f0;text-decoration:none;padding:7px 16px;border-radius:8px}.mmbar a.tab:hover{background:rgb(0 0 0/.15)}
+.mmbar a.tab.on{background:#ff931e;color:#231a10;font-weight:600}
