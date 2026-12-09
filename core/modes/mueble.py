@@ -26,7 +26,7 @@ UNIONES = {"tarugo": "tarugo Ø8 × 30", "minifix": "minifix Ø15 con perno", "c
 
 # Genifix, del plano del fabricante: el cuerpo va en un cajeado de cara de tres perforaciones Ø15,3 encadenadas (a 3,
 # 14,5 y 26 mm del canto, la primera abre el canto), 10,7 de hondo; su perno roscado Ø6 sale por el canto a 5 mm de esa
-# cara y entra 11 mm en la cara de la otra placa. GENIFIX_PILOTO es el agujero para ese perno: a confirmar con el taller.
+# cara y entra 11 mm en la cara de la otra placa, en un agujero Ø5 (confirmado por el taller, igual que el canto abierto).
 GENIFIX_CENTROS, GENIFIX_D, GENIFIX_PROF, GENIFIX_EJE = (3.0, 14.5, 26.0), 15.3, 10.7, 5.0
 GENIFIX_PILOTO, GENIFIX_PILOTO_PROF = 5.0, 12.0
 
