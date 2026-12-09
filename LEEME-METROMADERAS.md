@@ -1,7 +1,27 @@
 # Lamina para Metromaderas
 
 Esta carpeta es una copia propia (fork) de [Lamina](https://github.com/marcelfarres/lamina),
-versión 0.4.2, sin cambios en el programa. Sobre esta base vamos a ir agregando lo del taller.
+versión 0.4.2, con lo del taller agregado encima.
+
+## Las dos pestañas
+
+- **Administración** (`http://localhost:8000/admin`): pedido y piezas, placas a comprar, presupuesto,
+  **Clientes** y ajustes (placas, laca, herrajes, textos del presupuesto).
+  - *Presupuesto para el cliente*: los ítems se traen del cálculo, se cargan a mano o se escriben de
+    corrido. **Corregir ortografía** los arregla (usa LanguageTool por internet) y **Exportar PDF**
+    los pone en la plantilla de Metromaderas (en la ventana de impresión: *Guardar como PDF*).
+  - *Guardar en Clientes* suma el presupuesto a la ficha del cliente: cuánto gastó y cuántos m² de
+    placa y de laca lleva consumidos. Se exporta a planilla (CSV para Excel) y a copia de seguridad.
+  - Todo se guarda en esta PC, en `working-files\metromaderas`. Lo ven todas las computadoras que
+    abren la dirección de esta PC. Conviene copiar esa carpeta (o bajar la copia de seguridad) cada tanto.
+- **Diseño CNC** (`http://localhost:8000`): Lamina, con el **Mueble paramétrico** en *Technique*:
+  medidas, fondo, techo, zócalo, divisiones, estantes, puertas y unión tarugo, minifix, confirmat o
+  **Genifix** (todo de cara, sin agujeros de canto).
+
+## Versión web
+
+La misma aplicación corre en el navegador desde GitHub Pages (ver más abajo cómo activarla). En la
+versión web lo de Administración queda guardado en ese navegador: bajá la copia de seguridad.
 
 ## Instalar y abrir en la PC del taller (Windows)
 
