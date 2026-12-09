@@ -1027,4 +1027,4 @@ def main():
     a = ap.parse_args()
     port = a.port
     threading.Timer(1, webbrowser.open, [f"http://localhost:{port}"]).start()
-    uvicorn.run(app, host="0.0.0.0" if a.red else "127.0.0.1", port=port)
+    uvicorn.run(app, host="0.0.0.0" if a.red else "127.0.0.1", port=port)  # noqa: S104 — sólo con --red, para las PCs del taller

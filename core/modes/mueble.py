@@ -83,7 +83,7 @@ def spots(a, b, edge=37.0):
     """Dónde van las uniones a lo largo de un canto que va de `a` a `b` (mm): a 37 de cada punta, y una más en el medio
     si el canto pasa de 500. Un canto corto lleva una sola, en el medio."""
     L = b - a
-    if L <= 2 * edge + 40:
+    if 2 * edge + 40 >= L:
         return [a + L / 2]
     out = [a + edge, b - edge]
     if L > 500:
@@ -182,7 +182,6 @@ class Mueble(Mode):
 
         # ---- cuerpo
         if lat_full:
-            hz = (0, H)
             L = Panel("LAT-I", (t / 2, Dc / 2, H / 2), Y, Z, Dc, H, t, "lateral izquierdo")
             R = Panel("LAT-D", (W - t / 2, Dc / 2, H / 2), -Y, Z, Dc, H, t, "lateral derecho")
             B = Panel("BASE", (W / 2, Dc / 2, z0 + t / 2), X, Y, Wi, Dc, t, "base")
@@ -259,7 +258,7 @@ class Mueble(Mode):
         sides.append((R, W - t))
         ns = p["estantes"]
         for c in range(n + 1):
-            (Lp, xl), (Rp, xr) = sides[c], sides[c + 1]
+            (Lp, _xl), (Rp, _xr) = sides[c], sides[c + 1]
             x_left = t + c * (cw + t); x_right = x_left + cw
             for j in range(ns):
                 zc = zb + (j + 1) * (zt - zb) / (ns + 1)
