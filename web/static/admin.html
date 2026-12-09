@@ -448,7 +448,13 @@ function rPres(){const c=cfg.cnc;$('#pres').innerHTML=`<div class="qgrid"><div c
 function rAjustes(){const c=cfg.cnc,f=(k,l,o)=>`<label>${l}${o?sel('cnc|'+k,c[k],o[0],o[1]):inp('cnc|'+k,c[k],1)}</label>`,fr=[toolOpts(t=>t.tipo!=='broca'),1];
  const sec=(id,t,s,body)=>`<details class="panel" data-sec="${id}"${openSec.has(id)?' open':''}><summary><div><h2>${t}</h2><p class="sub">${s}</p></div></summary>${body}</details>`;
  $('#ajustes').innerHTML=
- sec('placas','Placas y precios','Medida y precio de la placa que comprás.',`${etab('materials',[{k:'nombre',l:'Material',cls:'w'},{k:'esp',l:'Espesor',t:'n'},{k:'largo',l:'Largo',t:'n'},{k:'ancho',l:'Ancho',t:'n'},{k:'precio',l:'Precio placa',t:'n'}],cfg.materials)}<div class="row"><button data-add="materials">+ Material</button></div>
+ sec('placas','Placas y precios','Medida y precio de la placa que comprás.',`${etab('materials',[{k:'nombre',l:'Material',cls:'w'},{k:'esp',l:'Espesor',t:'n'},{k:'largo',l:'Largo',t:'n'},{k:'ancho',l:'Ancho',t:'n'},{k:'precio',l:'Precio placa',t:'n'}],cfg.materials)}<div class="row"><button data-add="materials">+ Material</button><button data-catupd="1">Actualizar precios desde el catálogo</button></div>
+  <details class="code" id="catBox"${CAT.open?' open':''}><summary>Catálogo de San Francisco: placas Faplac y Egger</summary>
+   <div class="row"><input id="catQ" type="search" placeholder="Buscar: blanco, nogal, nature, hidro…" aria-label="Buscar en el catálogo" value="${esc(CAT.q)}" style="max-width:320px">
+   <select id="catMarca" aria-label="Marca" style="width:auto"><option value="">Faplac y Egger</option>${['Faplac','Egger'].map(m=>`<option${CAT.marca===m?' selected':''}>${m}</option>`).join('')}</select>
+   <select id="catEsp" aria-label="Espesor" style="width:auto"><option value="">Todos los espesores</option>${[3,5.5,9,12,15,18,25,38].map(e=>`<option value="${e}"${String(CAT.esp)===String(e)?' selected':''}>${num(e)} mm</option>`).join('')}</select>
+   <label class="row" style="margin:0;font:400 14px Jost;color:var(--muted)"><input type="checkbox" id="catStock"${CAT.stock?' checked':''}> solo con stock</label></div>
+   <div id="catList"></div></details>
   <div class="set" style="margin-top:16px">${f('costoHora','Hora de router ($)')}<label>Moneda${inp('cnc|moneda',c.moneda)}</label></div>`)+
  sec('laca','Laca','Precio de cabina por m² y de la laca por litro.',`${etab('finishes',[{k:'nombre',l:'Terminación',cls:'w'},{k:'precioM2',l:'Cabina $/m²',t:'n'},{k:'precioL',l:'Laca $/litro',t:'n'},{k:'rend',l:'Rinde m²/l',t:'n'},{k:'manos',l:'Manos',t:'n'}],cfg.finishes)}<div class="row"><button data-add="finishes">+ Terminación</button></div>`)+
  sec('herr','Herramientas','Las fresas y brocas del cargador automático (T = posición).',`${etab('tools',[{k:'t',l:'T',t:'n'},{k:'nombre',l:'Nombre',cls:'w'},{k:'tipo',l:'Tipo',t:'sel',o:()=>[['fresa','Fresa'],['broca','Broca']]},{k:'d',l:'Ø mm',t:'n'},{k:'rpm',l:'RPM',t:'n'},{k:'fxy',l:'Avance',t:'n'},{k:'fz',l:'Bajada',t:'n'},{k:'paso',l:'Prof. por pasada',t:'n'},{k:'so',l:'Solape %',t:'n'}],cfg.tools)}<div class="row"><button data-add="tools">+ Herramienta</button></div>
@@ -465,7 +471,7 @@ function rChat(){const m=$('#msgs');m.innerHTML=proj.chat.map((x,i)=>`<div class
  $('#sug').innerHTML=['Armá las piezas del plano','Agregá agujeros para estantes en los laterales','¿Cuántas placas tengo que comprar?'].map(s=>`<button data-sug="${esc(s)}">${esc(s)}</button>`).join('');
  $('#att').innerHTML=atts.map((a,i)=>`<span>${esc(a.name)} <button class="x" data-rmatt="${i}" aria-label="Quitar">✕</button></span>`).join('')}
 function renderAll(keepFocus){const fk=keepFocus&&document.activeElement?.dataset?.fk;compute();
- $('#pNom').value=proj.nombre;$('#pCli').value=proj.cliente;rKpis();rPiezas();rPlacas();rPres();rAjustes();rClientes();rCliList();
+ $('#pNom').value=proj.nombre;$('#pCli').value=proj.cliente;rKpis();rPiezas();rPlacas();rPres();rAjustes();rCat();rClientes();rCliList();
  if(fk){const q=`[data-fk="${CSS.escape(fk)}"]`,el=document.querySelector('.view.on '+q)||document.querySelector('.top '+q);el?.focus()}}
 
 
@@ -617,6 +623,21 @@ async function srvInit(){try{const r=await fetch(api('ping'),{cache:'no-store'})
  $('#cliNota').textContent='Se guarda en la PC del taller (carpeta working-files/metromaderas): lo ven todas las computadoras que abren esta dirección.';
  SRV.ok=true;srvPut('cfg',cfg);lsSave();saveDB();rChat();renderAll();setSt('Guardado en la PC del taller')}
 
+
+/* ---------- catálogo del proveedor (San Francisco: Faplac y Egger) ---------- */
+const CAT={data:null,q:'',marca:'',esp:'',stock:false,open:false};const STDSZ={Faplac:[2750,1830],Egger:[2600,1830]};
+async function loadCat(){if(CAT.data||CAT.loading)return;CAT.loading=true;try{const r=await fetch('../static/catalogo_sf.json');if(!r.ok)throw 0;CAT.data=await r.json()}catch(e){CAT.err=true}CAT.loading=false;rCat()}
+const fold=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function catMatches(){const t=fold(CAT.q).split(/\s+/).filter(Boolean);return CAT.data.items.filter(o=>(!CAT.marca||o.marca===CAT.marca)&&(!CAT.esp||n(o.esp)===n(CAT.esp))&&(!CAT.stock||o.stock!=='no')&&t.every(w=>fold(o.nombre+' '+(o.linea||'')).includes(w)))}
+function rCat(){const el=$('#catList');if(!el||!CAT.open)return;if(!CAT.data){el.innerHTML=`<p class="muted">${CAT.err?'No se pudo leer el catálogo.':'Cargando…'}</p>`;loadCat();return}
+ const L=catMatches(),mine=new Set(cfg.materials.map(m=>m.url).filter(Boolean));
+ el.innerHTML=`<p class="hint">${L.length} placas · precio por placa con IVA, de la tienda el ${fFecha(CAT.data.fecha)}.</p>${L.length?`<div class="scroll"><table><thead><tr><th>Placa</th><th>Línea</th><th class="num">Esp.</th><th class="num">Medida</th><th class="num">Precio</th><th></th></tr></thead><tbody>${L.slice(0,80).map(o=>`<tr><td><a href="${esc(o.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(o.nombre)}</a>${o.stock==='no'?' <span class="tag">sin stock</span>':''}</td><td>${esc(o.linea||'')}</td><td class="num">${o.esp!=null?num(o.esp):''}</td><td class="num">${o.largo?o.largo+' × '+o.ancho:'<span class="muted">no figura</span>'}</td><td class="num">${o.precio?money(o.precio):''}</td><td>${mine.has(o.url)?'<span class="tag">en mis placas</span>':`<button data-catadd="${esc(o.url)}">Agregar</button>`}</td></tr>`).join('')}</tbody></table></div>`:''}${L.length>80?'<p class="hint">Se ven las primeras 80: afiná la búsqueda.</p>':''}`}
+function catAdd(url){const o=CAT.data?.items.find(x=>x.url===url);if(!o)return;let [L,A]=o.largo?[o.largo,o.ancho]:STDSZ[o.marca]||[2750,1830];if(!o.largo&&o.media)A=Math.round(A/2);
+ cfg.materials.push({id:uid(),nombre:o.nombre,esp:n(o.esp,18),largo:L,ancho:A,precio:n(o.precio),marca:o.marca,url:o.url,sku:o.sku||''});save('c');renderAll(true);
+ toast(o.largo?'Agregada a tus placas':`La tienda no publica la medida: puse ${L} × ${A}, revisala`+(o.media?' (es media placa)':''))}
+async function catUpdate(){await loadCat();if(!CAT.data)return toast('No se pudo leer el catálogo');let k=0;for(const m of cfg.materials){const o=m.url&&CAT.data.items.find(x=>x.url===m.url);if(o&&o.precio&&n(m.precio)!==o.precio){m.precio=o.precio;k++}}
+ if(k){save('c');renderAll()}toast(k?`Actualicé el precio de ${k} placa${k>1?'s':''}`:'Los precios ya están al día con el catálogo')}
+
 /* ---------- guardado ---------- */
 const ST={db:null,col:null,ready:false,dirtyC:false,dirtyP:false};
 const setSt=t=>$('#saveSt').textContent=t;
@@ -711,10 +732,10 @@ function setFrom(el){const fk=el.dataset.fk,[o,k,kind]=target(fk);if(!o)return;
  else if(k==='veta')o.rot=!el.checked;
  else{let v=el.type==='checkbox'?el.checked:el.dataset.t==='n'?n(el.value):el.value;if(fk.startsWith('puentes|on'))v=!!el.value;if(k==='cant'&&fk.startsWith('piezas'))v=Math.max(1,Math.round(v));o[k]=v}
  if(kind==='db'){saveDB();return}if(kind==='p')proj.ejemplo=false;save(kind)}
-document.addEventListener('input',e=>{const el=e.target;if(el.id==='cliQ'){CL.q=el.value;rClientes();return}if(!el.dataset?.fk)return;setFrom(el);if(/^(doc|pdoc)\|/.test(el.dataset.fk)){rDocPrev();return}if(/^(cli|pre|dcfg)\|/.test(el.dataset.fk))return;if(el.type!=='checkbox'&&el.tagName!=='SELECT'){compute();rKpis()}});
-document.addEventListener('change',e=>{const el=e.target;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(el.id==='cliCuenta'){CL.cuenta=el.value;rClientes();return}if(el.id==='bkIn'){if(el.files[0])restore(el.files[0]);el.value='';return}if(!el.dataset?.fk)return;setFrom(el);
+document.addEventListener('input',e=>{const el=e.target;if(el.id==='cliQ'){CL.q=el.value;rClientes();return}if(el.id==='catQ'){CAT.q=el.value;rCat();return}if(!el.dataset?.fk)return;setFrom(el);if(/^(doc|pdoc)\|/.test(el.dataset.fk)){rDocPrev();return}if(/^(cli|pre|dcfg)\|/.test(el.dataset.fk))return;if(el.type!=='checkbox'&&el.tagName!=='SELECT'){compute();rKpis()}});
+document.addEventListener('change',e=>{const el=e.target;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(el.id==='cliCuenta'){CL.cuenta=el.value;rClientes();return}if(el.id==='catMarca'||el.id==='catEsp'){CAT[el.id==='catMarca'?'marca':'esp']=el.value;rCat();return}if(el.id==='catStock'){CAT.stock=el.checked;rCat();return}if(el.id==='catQ')return;if(el.id==='bkIn'){if(el.files[0])restore(el.files[0]);el.value='';return}if(!el.dataset?.fk)return;setFrom(el);
  if(/^(doc|pdoc|dcfg)\|/.test(el.dataset.fk)){if(el.dataset.fk==='pdoc|fecha')rDocPrev();return}if(/^(cli|pre)\|/.test(el.dataset.fk)){if(el.tagName==='SELECT'||el.dataset.fk.endsWith('|nombre'))rClientes();return}setTimeout(()=>renderAll(true),0)});
-document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset)return;if(d.dataset.sec)d.open?openSec.add(d.dataset.sec):openSec.delete(d.dataset.sec);
+document.addEventListener('toggle',e=>{const d=e.target;if(d.id==='catBox'){CAT.open=d.open;rCat();return}if(!d.dataset)return;if(d.dataset.sec)d.open?openSec.add(d.dataset.sec):openSec.delete(d.dataset.sec);
  if(d.dataset.code&&d.open){const P=R.progs.find(p=>p.key===d.dataset.code),c=d.querySelector('code');if(P&&c&&!c.textContent)c.textContent=P.S.prog.code}},true);
 async function dlCode(name,text){if(!dlFn){try{await navigator.clipboard.writeText(text);toast('La descarga no está disponible acá: lo copié al portapapeles')}catch(e){toast('No se pudo descargar ni copiar')}return}
  try{await dlFn.save({filename:name,data:text})}catch(e){toast('Descarga cancelada')}}
@@ -730,6 +751,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.dl){const P=R.progs.find(p=>p.key===d.dl);if(P)dlCode(`${slug(proj.nombre)}_${slug(P.g.mat.nombre)}_placa${P.k+1}.nc`,P.S.prog.code);return}
  if(d.copy||b.id==='cliCopy'){const t=d.copy?(R.progs.find(p=>p.key===d.copy)?.S.prog.code||''):clientText();try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(err){toast('No se pudo copiar')}return}
  if(d.dltxt){dlCode(`presupuesto_${slug(proj.nombre)}.txt`,clientText());return}
+ if(d.catadd){catAdd(d.catadd);return}if(d.catupd){catUpdate();return}
  if(d.docfill){if(docItems(proj.doc).length&&!confirm('¿Reemplazar los ítems por los del cálculo?'))return;proj.doc.items=fillFromCalc();proj.ejemplo=false;save('p');rPres();return}
  if(d.libre){const t=$('#libre').value;const it=parseLibre(t);if(!it.length)return toast('Escribí al menos un renglón');proj.doc.items=[...docItems(proj.doc),...it];proj.ejemplo=false;save('p');rPres();toast(`${it.length} ítem${it.length>1?'s':''} a la lista`);return}
  if(d.lt){b.disabled=true;await corregir();b.disabled=false;return}
