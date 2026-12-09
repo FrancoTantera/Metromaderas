@@ -9,11 +9,13 @@ shutil.copytree(ROOT / "docs", site)
 app = site / "app"
 shutil.copytree(ROOT / "web" / "static", app / "static")
 shutil.move(app / "static" / "index.html", app / "index.html")        # app/index.html + app/static/… = the server's layout
-# Bing Webmaster Tools ownership of /lamina/app/, added here rather than in web/static so self-hosted copies carry no
-# one's verification tag (the landing page has its own, beside Google's, in docs/index.html)
-(app / "index.html").write_text((app / "index.html").read_text(encoding="utf-8").replace(
-    "</head>", '<meta name="msvalidate.01" content="F8EC4D714F52ECD10BD892D51E98CFD2"></head>', 1), encoding="utf-8")
 shutil.copy(ROOT / "CHANGELOG.md", app / "changelog.md")              # what's new, beside the page that fetches it
+# Metromaderas: la pestaña Administración en app/admin/ (enlaces relativos, igual que /admin del servidor), y la raíz
+# del sitio lleva directo a la app en vez de la portada de Lamina
+(app / "admin").mkdir()
+shutil.move(app / "static" / "admin.html", app / "admin" / "index.html")
+(site / "index.html").write_text('<!DOCTYPE html><meta charset="utf-8"><title>Metromaderas</title>'
+                                 '<meta http-equiv="refresh" content="0; url=app/"><a href="app/">Metromaderas</a>\n', encoding="utf-8")
 py = app / "static" / "py"; py.mkdir()
 
 with zipfile.ZipFile(py / "core.zip", "w", zipfile.ZIP_DEFLATED) as z:

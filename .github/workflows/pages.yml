@@ -1,10 +1,10 @@
 name: pages
 
-# Publishes the static site — landing page + the app running its Python in the browser — to GitHub Pages on every
-# push to main, and to the Hugging Face static Space when the HF_TOKEN secret is set.
+# Metromaderas: publica la app (Diseño CNC en app/, Administración en app/admin/) con su Python corriendo en el
+# navegador, en GitHub Pages, en cada push a la rama metromaderas. Sólo sale si el navegador de prueba la hace andar.
 on:
   push:
-    branches: [main]
+    branches: [metromaderas]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      HAS_HF: ${{ secrets.HF_TOKEN != '' }}   # the token itself is given to the upload step only
       COUNT_URL: ${{ vars.COUNT_URL }}    # repository variable: GoatCounter endpoint, https://<code>.goatcounter.com/count
                                           # (optional; cookieless, published site only — unset means no counting at all)
     steps:
@@ -35,19 +34,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
-      - name: mirror to the Hugging Face Space
-        if: env.HAS_HF == 'true'
-        continue-on-error: true            # the Space is a mirror: a revoked token must not fail the Pages deploy
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}   # secret: write access to the static Space (optional)
-        # …but it must not fail quietly either: continue-on-error reports a failed step as a success, and the Space
-        # sat ten days behind the site before anyone noticed. A warning says so on the run's summary page.
-        run: |
-          uvx --from huggingface_hub hf upload marcelfarres/lamina _site . --repo-type space --delete "*" \
-            --commit-message "site ${{ github.sha }}" || {
-            echo "::warning title=Hugging Face Space not updated::the upload failed — the Space stays on its last good build until HF_TOKEN is renewed. The site on GitHub Pages is unaffected."
-            exit 1
-          }
 
   # The deploy is a job of its own, as in GitHub's own Pages workflow. In the build job it asked for the artifact a
   # second or two after the upload, and on 0.4.0's release day GitHub did not list it yet: "No artifacts named

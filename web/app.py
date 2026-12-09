@@ -220,6 +220,7 @@ def index():
 
 
 @app.get("/admin")
+@app.get("/admin/")
 def admin():
     """Metromaderas: la pestaña de administración (muebles, laca, placas y presupuestos)."""
     return FileResponse(HERE / "static" / "admin.html")
@@ -591,6 +592,10 @@ def slice_model(client: str = Form(...), mode: str = Form(...), params: str = Fo
         prm = json.loads(params or "{}")
         if mode == "mueble":                       # Metromaderas: placas enteras, sin retocar la caja que hace de modelo
             prm.update(split=False, shrinkwrap=0, hollow=0, thicken=0, round=0, smooth=0, rotate=[0, 0, 0], size=[0, 0, 0], scale=1)
+            # …y, si el diseñador no los tocó, los valores de Lamina (láser, 600×400) pasan a los de carpintería
+            for k, lamina, taller in (("sheet", [600, 400], [2600, 1830]), ("thickness", 1.5, 18), ("sheet_margin", 5, 10), ("gap", 3, 12)):
+                if prm.get(k, lamina) == lamina:
+                    prm[k] = taller
         # the name as it was uploaded (the copy on disk is renamed), engraved before every label; not kept in the session
         plan = build(mpath, mode, {**prm, "model_name": pathlib.Path(model_name(jd)).stem}, jd / "plan", mesh_out=jd / "model.stl")
     except Superseded:

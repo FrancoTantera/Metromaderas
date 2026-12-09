@@ -105,14 +105,14 @@ COMMON: list[Param] = [
     P("smooth", "int", 0, "Modify form: smoothing passes (Taubin, volume-preserving) that soften pointy vertices and noise. 0 = off, 5–20 typical", 0, 100, 1, group="model"),
     # -- sheet / material
     P("units", "choice", "mm", "Units for the DXF export and for the numbers in this form", choices=["mm", "cm", "in"], group="sheet", section="Sheet — the material and its size"),
-    P("thickness", "number", 18, "Material thickness (mm). Paper 0.3 mm, card 1 mm, cardboard 3 mm, steel 1–2 mm, plywood 3–6 mm", 0.05, 100, 0.05, group="sheet", unit="mm"),
-    P("sheet", "vec2", [2600, 1830], "Sheet size width, height (mm)", 10, 5000, 1, group="sheet", unit="mm", label="sheet size"),
+    P("thickness", "number", 1.5, "Material thickness (mm). Paper 0.3 mm, card 1 mm, cardboard 3 mm, steel 1–2 mm, plywood 3–6 mm", 0.05, 100, 0.05, group="sheet", unit="mm"),
+    P("sheet", "vec2", [600, 400], "Sheet size width, height (mm)", 10, 5000, 1, group="sheet", unit="mm", label="sheet size"),
     P("printed", "bool", False, "3D printed, not cut: each sheet is one build plate (the sheet size is the printer's bed), "
       "and the print set on the Export tab comes out as one 3MF per plate at full size instead of cut files. Set by "
       "choosing 3D printer under What you make with (Sheet & fit), or PLA or PETG as the material", group="sheet", label="3D printed"),
     P("scale_check", "bool", True, "Add a calibration bar to every export — 10 cm, or 4 in when the units are inches — to cut first and measure before committing to the whole set", group="sheet", label="calibration bar"),
-    P("sheet_margin", "number", 10, "Keep-out from the sheet edge (mm)", 0, 100, 0.5, group="sheet", unit="mm", label="sheet edge margin", section="Layout — how the parts sit on the sheet"),
-    P("gap", "number", 12, "Gap between parts on the sheet (mm)", 0, 50, 0.5, group="sheet", unit="mm", label="gap between parts"),
+    P("sheet_margin", "number", 5, "Keep-out from the sheet edge (mm)", 0, 100, 0.5, group="sheet", unit="mm", label="sheet edge margin", section="Layout — how the parts sit on the sheet"),
+    P("gap", "number", 3, "Gap between parts on the sheet (mm)", 0, 50, 0.5, group="sheet", unit="mm", label="gap between parts"),
     P("grain", "bool", False, "Keep the grain: every part is laid on the sheet as it stands in its own frame, or upside down, "
       "never turned sideways, so the wood grain runs the same way through all of them. Lay the stock with its grain along "
       "the sheet's width (the first sheet size). Parts pack less tightly; one that only fits turned is split, or flagged",

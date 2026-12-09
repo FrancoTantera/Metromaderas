@@ -27,6 +27,7 @@ body:
         - Folded Panels
         - Plaque
         - Band Lattice
+        - Mueble paramétrico (Metromaderas)
         - Not technique-specific (import, export, UI, install)
     validations:
       required: true
