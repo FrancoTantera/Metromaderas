@@ -21,7 +21,14 @@ from ..geometry import frame_xy, to_local
 GROUP = "M"                     # no es un plano que corta el modelo: no entra en el chequeo de conexión de Lamina
 FIT = 0.5                       # luz de una pieza que entra entre dos (estante móvil, fondo en ranura)
 
-UNIONES = {"tarugo": "tarugo Ø8 × 30", "minifix": "minifix Ø15 con perno", "confirmat": "confirmat 7 × 50"}
+UNIONES = {"tarugo": "tarugo Ø8 × 30", "minifix": "minifix Ø15 con perno", "confirmat": "confirmat 7 × 50",
+           "genifix": "Genifix (todo de cara, sin canto)"}
+
+# Genifix, del plano del fabricante: el cuerpo va en un cajeado de cara de tres perforaciones Ø15,3 encadenadas (a 3,
+# 14,5 y 26 mm del canto, la primera abre el canto), 10,7 de hondo; su perno roscado Ø6 sale por el canto a 5 mm de esa
+# cara y entra 11 mm en la cara de la otra placa. GENIFIX_PILOTO es el agujero para ese perno: a confirmar con el taller.
+GENIFIX_CENTROS, GENIFIX_D, GENIFIX_PROF, GENIFIX_EJE = (3.0, 14.5, 26.0), 15.3, 10.7, 5.0
+GENIFIX_PILOTO, GENIFIX_PILOTO_PROF = 5.0, 12.0
 
 
 def circle(x, y, d):
@@ -164,6 +171,14 @@ class Mueble(Mode):
                     note_manual("agujeros de canto Ø8 para el perno minifix")
                 elif union == "confirmat":
                     R.hole(q, 7, R.t); note_manual("agujeros de canto Ø5 × 45 para confirmat")
+                elif union == "genifix":
+                    eje = q + I.normal * (I.t / 2 - GENIFIX_EJE)  # el perno corre a 5 mm de la cara de I que queda arriba
+                    if up:
+                        R.hole(eje, GENIFIX_PILOTO, GENIFIX_PILOTO_PROF)
+                    else:
+                        note_manual("agujeros del perno Genifix en la cara de abajo (dar vuelta la placa)")
+                    for c in GENIFIX_CENTROS:
+                        I.hole(q + into * c, GENIFIX_D, GENIFIX_PROF)
 
         # ---- cuerpo
         if lat_full:

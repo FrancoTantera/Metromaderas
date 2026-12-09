@@ -226,6 +226,41 @@ def admin():
     return FileResponse(HERE / "static" / "admin.html")
 
 
+# Metromaderas: lo que guarda Administración (ajustes, trabajos, clientes, presupuestos) queda en la PC del taller, en
+# working-files/metromaderas/, para que no dependa del navegador y lo vean todas las PCs que abren esta dirección.
+MM_DATA = pathlib.Path("working-files", "metromaderas").resolve()
+MM_KEYS = ("cfg", "projs", "estado", "clientes", "presus")
+
+
+@app.get("/api/mm/ping")
+def mm_ping():
+    return {"ok": True}
+
+
+@app.get("/api/mm/{key}")
+def mm_get(key: str):
+    if key not in MM_KEYS:
+        raise HTTPException(404, "no existe")
+    f = MM_DATA / f"{key}.json"
+    return Response(f.read_bytes() if f.exists() else b"null", media_type="application/json")
+
+
+@app.put("/api/mm/{key}")
+async def mm_put(key: str, request: Request):
+    if key not in MM_KEYS:
+        raise HTTPException(404, "no existe")
+    body = await request.body()
+    json.loads(body)                                   # sólo JSON válido
+    MM_DATA.mkdir(parents=True, exist_ok=True)
+    f = MM_DATA / f"{key}.json"
+    if f.exists():                                      # una copia del anterior, por si algo sale mal
+        shutil.copyfile(f, f.with_suffix(".bak"))
+    tmp = f.with_suffix(".tmp")
+    tmp.write_bytes(body)
+    os.replace(tmp, f)
+    return {"ok": True}
+
+
 @app.get("/changelog.md")
 def changelog():
     """What's new, read from the one CHANGELOG.md in the repo — the published build copies it here too, so the
