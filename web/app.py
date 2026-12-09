@@ -714,7 +714,16 @@ def slice_model(client: str = Form(...), mode: str = Form(...), params: str = Fo
     sweep()  # sweep first: it may drop this client's own stale
     cd.mkdir(parents=True, exist_ok=True)
     os.utime(cd)  # directory, and a slice starts it afresh
-    job, jd, mpath = _mueble_source(client, params) if mode == "mueble" else _source(client, model, job, example)
+    if mode == "mueble":                           # Metromaderas: el mueble no usa el modelo cargado, pero lo recuerda…
+        antes = job
+        job, jd, mpath = _mueble_source(client, params)
+        if antes and not antes.startswith("mueble_"):
+            (jd / "prev.txt").write_text(antes)
+    else:                                          # …para volver a él al pasar a otra técnica
+        if job.startswith("mueble_"):
+            prev = job_dir(client, job) / "prev.txt"
+            job = prev.read_text().strip() if prev.exists() else ""
+        job, jd, mpath = _source(client, model, job, example)
     t0 = time.time()
     _building.file = cd / "progress.json"          # this thread's build reports its stages here, for /api/progress
     _building.model = None                         # …and the preview mesh, once this build has written it

@@ -201,10 +201,11 @@ def test_the_site_slices_in_the_browser(site):
         assert page.text_content("#g-slices .chip").startswith(bad)                   # shown as it was written
         assert page.input_value("#pname") == '"' + bad
 
-        # the landing page's gallery is gallery.json, one card per entry
+        # Metromaderas: la portada del sitio lleva directo a la app (deploy/build_site.py), y Administración está en app/admin/
         page.goto(site + "/")
-        n = len(json.loads((ROOT / "docs" / "gallery.json").read_text(encoding="utf-8")))
-        page.wait_for_function(f"() => document.querySelectorAll('#gallery figure').length === {n}")
+        page.wait_for_url(re.compile(r".*/app/(#.*)?$"))
+        page.goto(site + "/app/admin/")
+        page.wait_for_function("() => document.querySelectorAll('.tabs a').length >= 4 && document.getElementById('kpis').textContent.length > 0")
         assert not errors, errors
 
 
@@ -234,6 +235,8 @@ def test_every_guide_link_lands_where_it_says():
                     bad.append(f"{g}: {ref} opens the app on no technique of {sorted(techniques)}")
                 if example and not (ROOT / "examples" / f"{example}.stl").is_file():
                     bad.append(f"{g}: {ref} names no example in examples/")
+            elif target == site / "index.html":               # Metromaderas: la portada lleva a la app, sin secciones
+                continue
             elif frag and f'id="{frag}"' not in target.read_text(encoding="utf-8"):
                 bad.append(f"{g}: {ref} has no id=\"{frag}\" there")
     assert not bad, "\n".join(bad)
