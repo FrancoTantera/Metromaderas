@@ -110,7 +110,8 @@ async function init(){
   $('#undo').onclick=()=>step(undos,redos); $('#redo').onclick=()=>step(redos,undos);
   $('#helpbtn').onclick=()=>$('#helpdlg').showModal(); $('#help_go').onclick=()=>$('#helpdlg').close();
   $('#newsbtn').onclick=()=>showNews(Infinity); $('#news_go').onclick=()=>$('#newsdlg').close();
-  const first=whatsNew();   // a browser that never saw Lamina: offered the tour once the page is up (tourpaths.js)
+  // Metromaderas: sin carteles de "qué hay de nuevo" ni ofrecimiento del tour al abrir (siguen en el menú de ayuda)
+  const first=Promise.resolve(false);
   $('#oops_go').onclick=()=>oops.close('go'); $('#oops_no').onclick=()=>oops.close('');
   phoneNotice();
   $('#clear').onclick=async()=>{if(!confirm('Delete everything this tab has sliced — uploaded models, cut files and the session? Presets are kept. The library is kept.'))return;await fetch(`api/session?client=${CLIENT}`,{method:'DELETE'});location.reload()};

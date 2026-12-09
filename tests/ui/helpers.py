@@ -45,7 +45,9 @@ def plan(page):
 
 def menu(page, item):
     """Press an item of a header menu: the menu opened first, as a person does."""
-    page.click(f"details.menu:has({item}) > summary"); page.click(f"details.menu {item}")
+    page.click(f"details.menu:has({item}) > summary")
+    el = page.locator(f"details.menu {item}").first
+    el.click() if el.is_visible() else el.dispatch_event("click")   # Metromaderas oculta los avisos a Lamina
 
 
 def state(page):

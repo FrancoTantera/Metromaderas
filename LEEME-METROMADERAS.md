@@ -15,9 +15,11 @@ versión 0.4.2, con lo del taller agregado encima.
   - Todo se guarda en esta PC, en `working-files\metromaderas`. Conviene copiar esa carpeta (o bajar
     la copia de seguridad) cada tanto.
   - **Contraseña de presupuestos** (Ajustes → Contraseña de presupuestos): con ella puesta, el personal
-    ve Pedido, Placas y Ajustes sin precios; Presupuesto, Clientes y los precios quedan para quien entra
-    con 🔒 Presupuestos. La sesión dura 12 horas o hasta «Salir de presupuestos». Si se olvida la
-    contraseña, se borra el archivo `working-files\metromaderas\clave.json`.
+    ve Pedido, Placas y Ajustes sin precios; Presupuesto 🔒 y Clientes 🔒 piden la contraseña al tocarlos.
+    Hasta que no se pone una contraseña, la app no pide nada. La sesión dura 12 horas o hasta «Salir de
+    presupuestos». Si se olvida la contraseña, se borra el archivo `working-files\metromaderas\clave.json`.
+  - En la **versión web** también se puede poner, pero vale sólo para ese navegador y es más débil
+    (frena al personal, no a alguien que sepa usar las herramientas del navegador).
   - **Varias PCs**: `Iniciar Lamina Metromaderas (Windows).bat` atiende sólo a la PC donde se abre. Para
     que entren las demás PCs del taller, abrí en la PC principal
     `Iniciar Lamina Metromaderas - red del taller (Windows).bat`: muestra la dirección

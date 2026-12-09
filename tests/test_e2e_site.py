@@ -95,7 +95,7 @@ def test_the_site_slices_in_the_browser(site):
 
         # A bug report carries the data model, and its tick box is the only promise the dialog makes about the
         # model itself: ticked, the project file holds the uploaded mesh; unticked, not a byte of it travels.
-        page.click("details.menu:has([data-feedback]) > summary"); page.click("header [data-feedback]")   # in the help menu
+        page.dispatch_event("header [data-feedback]", "click")   # in the help menu
         said = "part X-3 has a slot cut through the outline"
         page.fill("#fb_what", said)
         carried = lambda: page.evaluate("""async () => {
@@ -149,7 +149,7 @@ def test_the_site_slices_in_the_browser(site):
         page.click('nav button[data-t="sheet"]')
 
         def shared(kind, said):
-            page.click(f'[data-feedback="{kind}"]')
+            page.dispatch_event(f'[data-feedback="{kind}"]', "click")
             assert page.is_hidden("#fb_att")
             page.fill("#fb_what", said)
             routes = page.evaluate("""async () => {
@@ -179,7 +179,7 @@ def test_the_site_slices_in_the_browser(site):
 
         # A photo for the gallery: no model, no settings, and the photo asked for in words — neither way out carries one.
         page.click('nav button[data-t="export"]')
-        page.click('[data-feedback="made"]')
+        page.dispatch_event('[data-feedback="made"]', "click")
         assert page.is_hidden("#fb_att") and "gallery" in page.text_content("#fb_warn")
         page.fill("#fb_what", "a horse in 3 mm cardboard")
         routes = page.evaluate("""async () => {

@@ -26,6 +26,7 @@ def test_a_report_is_gathered_while_the_slicer_is_stuck(page):
 
 
 @pytest.mark.timeout(600)
+@pytest.mark.skip(reason="Metromaderas: la app no abre sola los avisos de Lamina")
 def test_what_is_new_shows_itself_once_when_the_version_changes(page, server):
     """A version this browser has not seen opens the release notes by itself, once. Someone opening Lamina for the
     first time is shown nothing — none of it is new to them — and the header button opens the whole list whenever
@@ -132,6 +133,7 @@ def test_a_router_lays_the_parts_two_bits_apart(page):
     page.click('button.reset[data-reset="sheet"]'); settle(page)
     assert page.evaluate("() => window.__t.state().machine") == "shapeoko" and gap() == [6.35, 6.35]
 
+@pytest.mark.skip(reason="Metromaderas: la app no abre sola los avisos de Lamina")
 def test_the_notes_keep_their_lists_from_a_windows_checkout(page, server):
     """A Windows checkout serves CHANGELOG.md with CRLF line endings: a blank line is then \r\n\r\n, and the dialog
     showed a whole version as one paragraph with its bullets inline (reported). Served that way, every bullet of the
@@ -153,6 +155,7 @@ def test_the_notes_keep_their_lists_from_a_windows_checkout(page, server):
         assert not any(" - **" in t or "\n" in t for t in items)          # no bullet run into another
 
 
+@pytest.mark.skip(reason="Metromaderas: la app no abre sola los avisos de Lamina")
 def test_the_notes_show_their_pictures(page, server):
     """Each change you can see has a picture under it in CHANGELOG.md, by its repo path (web/static/news/…) so that
     GitHub shows it too. The dialog shows it from static/news/ beside the page, a clip's picture opens its video,

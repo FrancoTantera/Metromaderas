@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Metromaderas · Diseño CNC (Lamina)</title>
+<html lang="en"><head><meta charset="utf-8"><title>Metromaderas · Diseño CNC</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- For search engines and link previews of the public copy (/lamina/app/). A self-hosted copy points to it too,
      which is harmless: it only names where the public version lives. -->
@@ -125,7 +125,7 @@
   <button id="pminor" title="new minor revision (1.0 → 1.1)">A small change · +0.1</button><button id="pmajor" title="new major revision (1.x → 2.0)">A new design · +1</button></div></details>
 <button class="small" id="undo" title="undo the last change (Ctrl+Z)" disabled>↶ undo</button><button class="small" id="redo" title="redo (Ctrl+Y or Ctrl+Shift+Z)" disabled>↷</button>
 <details class="menu"><summary class="small" title="how it works, every shortcut, and what to do when something does not fit (?)">? help ▾</summary><div class="pop">
-  <button id="helpbtn">How Lamina works</button><button id="tourbtn" title="a short tour of the page, from the model to the files for your machine">Tour of the page</button><button id="newsbtn" title="what changed in this version, and every version before it">What is new</button><a href="https://marcelfarres.github.io/lamina/?ref=app" target="_blank" rel="noopener" data-tip="What Lamina does, every technique explained, how to run it yourself">Documentation ↗</a><hr>
+  <button id="helpbtn">Cómo funciona</button><button id="tourbtn" title="a short tour of the page, from the model to the files for your machine">Tour of the page</button><button id="newsbtn" title="what changed in this version, and every version before it">What is new</button><a href="https://marcelfarres.github.io/lamina/?ref=app" target="_blank" rel="noopener" data-tip="What Lamina does, every technique explained, how to run it yourself">Documentation ↗</a><hr>
   <a data-feedback href="https://github.com/marcelfarres/lamina/issues/new?template=bug_report.yml" target="_blank" rel="noopener" data-tip="Something came out wrong? Write a sentence here and the report fills in the rest: the technique, every setting, what the checks said, the steps you took since loading the model, and the model saved ready to attach unless you untick that box. It then opens a prefilled email or the GitHub issue form for you to send — email needs no account.">Report a problem ↗</a><a href="https://discord.gg/N66bCQxmt3" target="_blank" rel="noopener" data-tip="Questions, ideas and builds: the Lamina Discord, where other people cutting with it can answer too">Discord ↗</a><a href="https://www.reddit.com/r/Lamina3D" target="_blank" rel="noopener" data-tip="r/Lamina3D on Reddit: show what you built, ask for help, say what Lamina should do next">Reddit ↗</a><a href="https://github.com/marcelfarres/lamina" target="_blank" rel="noopener" data-tip="Source code, issues, releases (AGPL-3.0)">GitHub ↗</a><hr>
   <button id="clear" title="delete everything this tab sliced — uploaded models, cut files, session (presets and the library stay)">Clear my data…</button></div></details>
 <span class="sp"></span><span id="dot" title="green = ready · orange = slicing · red = error"></span><span id="status"></span>
@@ -146,15 +146,6 @@
       <div class="f"><span class="k" data-tip="Quarter turns of the whole model (the ghost and the axes in the 3D view follow)">turn</span><span class="vec"><button class="small" data-rot="0">x ±90°</button><button class="small" data-rot="1">y ±90°</button><button class="small" data-rot="2">z ±90°</button></span></div>
       <div class="f" id="square" hidden><span></span><span><span class="hint" data-tip="Its flat faces are a few degrees off the axes, so every slice steps and straight edges come out as a staircase. The button turns it square; leave it if the tilt is on purpose"></span> <button class="small"></button></span></div>
       <div class="f"><span></span><button id="origsize" class="small">original size &amp; orientation</button></div>
-      <!-- Both notes live at the foot of Model, the tab everyone opens on: at the end of Export they were only
-           found by people who had already exported, which is the wrong half of the audience for either message. -->
-      <p style="color:var(--muted);font-size:12px;line-height:1.6;margin:20px 0 4px;border-top:1px solid var(--line);padding-top:14px">
-        Lamina is free and always will be. If something came out wrong,
-        <a data-feedback href="https://github.com/marcelfarres/lamina/issues/new?template=bug_report.yml" target="_blank" rel="noopener">tell me about it</a> —
-        it takes a sentence, the report fills in the rest, and that helps more than anything. And if you would like
-        to support the work and can comfortably afford it,
-        you can <a href="https://ko-fi.com/marcelfarres" target="_blank" rel="noopener">buy me a coffee on Ko-fi</a>.
-        No pressure either way.</p>
       <!-- Hidden unless the build carries a counter endpoint, so the self-hosted and Docker versions can never
            turn this on. On until someone unticks it, and it says exactly what it sends and how to stop it. -->
       <p id="optin" style="display:none;color:var(--muted);font-size:12px;line-height:1.6;margin:10px 0 4px">
@@ -221,7 +212,7 @@
       <details class="info"><summary>how to build it</summary><p class="hint">The assembly key says where every part goes, and the steps slider over the 3D view shows the order. Record it to keep beside you as you build.</p></details>
       <div class="dl rows"><div class="r" id="key_go"></div><div class="r"><a href="#" id="guide_go" data-tip="A printable assembly guide, opened in a new tab: one card for each build step with a 3D picture of the model as built so far, the new part framed and numbered, what is engraved on it, its sheet and thickness, what it goes onto and its cut outline. Print it on A4, or save it as one HTML file">assembly guide (printable) · a 3D picture for every step</a></div><div class="r"><a href="#" id="vid_go">record the assembly video (webm)</a></div></div></div>
       <!-- Here, not on the Model tab: the people who just downloaded the cut files are the ones about to make it. -->
-      <p class="hint" style="margin:10px 0 4px">Once it is cut and built, please
+      <p class="hint mmhide" style="margin:10px 0 4px">Once it is cut and built, please
         <a data-feedback="made" href="https://github.com/marcelfarres/lamina/issues/new?template=made.yml" target="_blank" rel="noopener">send me a photo</a>
         — with your OK it goes in the <a href="https://marcelfarres.github.io/lamina/?ref=app#made" target="_blank" rel="noopener">gallery</a>,
         credited as you like — or post it with <b>#lamina3dapp</b> on Instagram or X, in

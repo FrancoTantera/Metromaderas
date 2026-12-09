@@ -132,8 +132,9 @@ details.code>summary{cursor:pointer;font:500 15px Jost;color:var(--or);margin-to
 .pd{position:relative;width:calc(576 * var(--u));height:calc(1024 * var(--u));background:#fff;color:#333;font-family:"Plus Jakarta Sans",sans-serif;overflow:hidden;color-scheme:light}
 .pd .iso{fill:#ff931e}.pd i{display:block}
 #printDoc{display:none}
-body.personal .tabs a[href="#presupuesto"],body.personal .tabs a[href="#clientes"],body.personal .kpis div:last-child,body.personal .priv{display:none!important}
+body.personal .kpis div:last-child,body.personal .priv{display:none!important}
 body.personal .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.personal .tabs a[href="#presupuesto"]::after,body.personal .tabs a[href="#clientes"]::after{content:" 🔒"}
 #bLock[hidden]{display:none}.lockov .panel{width:min(420px,100%)}#lkErr{color:#ffb4a0;min-height:1.4em;font-size:14px;margin:6px 0 0}
 .cliK{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border-radius:10px;overflow:hidden;margin:0 0 16px}
 .cliK div{background:var(--panel);padding:12px 14px}.cliK b{display:block;font:700 clamp(20px,2.4vw,28px)/1.1 "Nunito Sans";white-space:nowrap}.cliK span{font:400 13.5px Jost;color:var(--muted)}
@@ -615,7 +616,7 @@ async function restore(file){try{const B=JSON.parse(await file.text());if(!B||B.
  cfg=merge(DEF_CFG,B.cfg||{});PROJS=B.proyectos||{};DB.clientes=B.clientes||{};DB.presus=B.presupuestos||{};const a=Object.values(PROJS).sort((x,y)=>(y.fecha||0)-(x.fecha||0))[0];if(a)proj=normProj(a);
  save('c');save('p');saveDB();rChat();renderAll();toast('Copia restaurada')}catch(e){toast('Ese archivo no es una copia de Metromaderas')}}
 
-/* ---------- guardado en la PC del taller (servidor local de Lamina) ---------- */
+/* ---------- guardado en la PC del taller (servidor local de la app) ---------- */
 const SRV={ok:false,t:{}};const api=k=>'../api/mm/'+k;
 function srvPut(k,v){if(!SRV.ok)return;clearTimeout(SRV.t[k]);SRV.t[k]=setTimeout(()=>fetch(api(k),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(v)})
  .then(r=>{if(!r.ok)throw 0;setSt('Guardado en la PC del taller')}).catch(()=>setSt('No se pudo guardar en la PC del taller; queda en este navegador')),500)}
@@ -648,18 +649,28 @@ async function catUpdate(){await loadCat();if(!CAT.data)return toast('No se pudo
 
 /* ---------- contraseña de presupuestos (la guarda el servidor del taller) ---------- */
 const ROL={clave:false,admin:true};
+/* En la versión web no hay servidor: la contraseña se guarda cifrada en este navegador y la sesión dura hasta cerrarlo.
+   Frena al personal que abre la pestaña, pero alguien que sepa usar las herramientas del navegador podría ver los datos. */
+const CL_LOCAL='mm_clave_local';
+const clLocal=()=>{try{return JSON.parse(localStorage.getItem(CL_LOCAL)||'null')}catch(e){return null}};
+if(clLocal()){ROL.clave=true;ROL.admin=sessionStorage.getItem('mm_ok')==='1'}
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+async function hashLocal(clave,sal){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(clave),'PBKDF2',false,['deriveBits']);
+ return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(atob(sal),c=>c.charCodeAt(0)),iterations:200000,hash:'SHA-256'},k,256))}
+async function claveLocalBien(clave){const c=clLocal();return !!c&&await hashLocal(clave,c.sal)===c.hash}
+async function ponerClaveLocal(clave){const sal=b64(crypto.getRandomValues(new Uint8Array(16)));localStorage.setItem(CL_LOCAL,JSON.stringify({sal,hash:await hashLocal(clave,sal)}))}
+function pedirClave(){$('#lkErr').textContent='';$('#lkIn').value='';$('#ovL').classList.add('on');setTimeout(()=>$('#lkIn').focus(),30)}
 async function leerAcceso(){try{const r=await fetch(api('acceso'),{cache:'no-store'});if(r.ok)Object.assign(ROL,await r.json())}catch(e){}}
-function aplicarRol(){document.body.classList.toggle('personal',!ROL.admin);const b=$('#bLock');b.hidden=!SRV.ok||(!ROL.clave&&ROL.admin);
+function aplicarRol(){document.body.classList.toggle('personal',!ROL.admin);const b=$('#bLock');b.hidden=!ROL.clave;
  b.textContent=ROL.admin?'Salir de presupuestos':'🔒 Presupuestos';b.title=ROL.admin?'Cerrar la sesión de administración en esta PC':'Entrar con la contraseña de administración'}
-function claveSec(sec){if(!SRV.ok)return sec('clave','Contraseña de presupuestos','Para que el personal no vea presupuestos ni clientes.','<p class="muted">La contraseña funciona en la PC del taller (con Lamina abierta desde el arrancador). En la versión web cada navegador guarda lo suyo.</p>');
- return sec('clave','Contraseña de presupuestos',ROL.clave?'Puesta: sin ella no se ven Presupuesto, Clientes ni los precios.':'Sin contraseña: cualquiera que abra la app ve los presupuestos.',
+function claveSec(sec){return sec('clave','Contraseña de presupuestos',ROL.clave?'Puesta: sin ella no se ven Presupuesto, Clientes ni los precios.':'Sin contraseña: cualquiera que abra la app ve los presupuestos.',
  `<form id="clF" class="set" autocomplete="off">${ROL.clave?'<label>Contraseña actual<input type="password" id="clA" autocomplete="current-password"></label>':''}<label>Contraseña nueva<input type="password" id="clN" autocomplete="new-password"></label><label>Repetir la nueva<input type="password" id="clR" autocomplete="new-password"></label></form>
- <div class="row"><button class="pri" data-clsave="1">${ROL.clave?'Cambiar contraseña':'Poner contraseña'}</button>${ROL.clave?'<button data-clquit="1">Sacar la contraseña</button>':''}</div><p class="hint">Mínimo 4 caracteres. Se guarda cifrada en la PC del taller. Si se olvida, se borra el archivo working-files\\metromaderas\\clave.json.</p>`)}
+ <div class="row"><button class="pri" data-clsave="1">${ROL.clave?'Cambiar contraseña':'Poner contraseña'}</button>${ROL.clave?'<button data-clquit="1">Sacar la contraseña</button>':''}</div><p class="hint">Mínimo 4 caracteres. ${SRV.ok?'Se guarda cifrada en la PC del taller. Si se olvida, se borra el archivo working-files\\metromaderas\\clave.json.':'Versión web: se guarda cifrada en este navegador y vale solo acá (en otra computadora o navegador hay que ponerla de nuevo). Frena al personal, pero no es una caja fuerte: quien sepa usar las herramientas del navegador podría ver los datos. Para más seguridad usá la PC del taller. Si se olvida: Ajustes del navegador → borrar datos de este sitio (se pierde todo lo guardado acá; bajá antes una copia de seguridad).'}</p>`)}
 async function postJ(k,b){const r=await fetch(api(k),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.detail||'Error '+r.status);return j}
 async function guardarClave(quitar){const a=$('#clA')?.value||'',nv=quitar?'':$('#clN').value,rp=quitar?'':$('#clR').value;
  if(!quitar&&nv.length<4)return toast('La contraseña tiene que tener al menos 4 caracteres');if(!quitar&&nv!==rp)return toast('Las dos contraseñas nuevas no coinciden');
  if(quitar&&!confirm('¿Sacar la contraseña? Cualquiera va a poder ver presupuestos y clientes.'))return;
- try{await postJ('clave',{actual:a,nueva:nv});toast(quitar?'Contraseña sacada':'Contraseña guardada');ROL.clave=!quitar;ROL.admin=true;aplicarRol();rAjustes()}catch(e){toast(e.message)}}
+ try{if(SRV.ok)await postJ('clave',{actual:a,nueva:nv});else{if(ROL.clave&&!await claveLocalBien(a))throw new Error('La contraseña actual no es esa');if(quitar)localStorage.removeItem(CL_LOCAL);else{await ponerClaveLocal(nv);sessionStorage.setItem('mm_ok','1')}}toast(quitar?'Contraseña sacada':'Contraseña guardada');ROL.clave=!quitar;ROL.admin=true;aplicarRol();rAjustes()}catch(e){toast(e.message)}}
 function olvidarPrivado(){for(const k of['mm_clientes','mm_presus'])localStorage.removeItem(k)}
 
 /* ---------- guardado ---------- */
@@ -799,19 +810,19 @@ $('#undo').onclick=()=>{if(!undoBuf)return;proj.piezas=undoBuf;undoBuf=null;save
 $('#send').onclick=()=>send($('#txt').value);
 $('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send($('#txt').value)}});
 $('#bProy').onclick=openProjects;
-$('#bLock').onclick=async()=>{if(ROL.admin){try{await postJ('salir')}catch(e){}olvidarPrivado();location.hash='pedido';location.reload();return}
- $('#lkErr').textContent='';$('#lkIn').value='';$('#ovL').classList.add('on');setTimeout(()=>$('#lkIn').focus(),30)};
-$('#lkX').onclick=()=>$('#ovL').classList.remove('on');
+$('#bLock').onclick=async()=>{if(ROL.admin){if(SRV.ok){try{await postJ('salir')}catch(e){}olvidarPrivado()}sessionStorage.removeItem('mm_ok');location.hash='pedido';location.reload();return}
+ pedirClave()};
+$('#lkX').onclick=()=>{PIDE='';$('#ovL').classList.remove('on')};
 $('#lkF').onsubmit=async e=>{e.preventDefault();const b=e.submitter||$('#lkF button[type=submit]');b.disabled=true;$('#lkErr').textContent='';
- try{await postJ('entrar',{clave:$('#lkIn').value});location.reload()}catch(err){$('#lkErr').textContent=err.message;b.disabled=false;$('#lkIn').select()}};$('#ovX').onclick=()=>$('#ov').classList.remove('on');
+ try{if(SRV.ok)await postJ('entrar',{clave:$('#lkIn').value});else{if(!await claveLocalBien($('#lkIn').value)){await new Promise(r=>setTimeout(r,1500));throw new Error('Contraseña incorrecta')}sessionStorage.setItem('mm_ok','1')}if(PIDE)location.hash=PIDE;location.reload()}catch(err){$('#lkErr').textContent=err.message;b.disabled=false;$('#lkIn').select()}};$('#ovX').onclick=()=>$('#ov').classList.remove('on');
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')$('#ov').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#ov').classList.remove('on');$('#ovL').classList.remove('on')}});
 $('#bNuevo').onclick=()=>{proj=normProj({nombre:'Trabajo nuevo',piezas:[],extras:[],chat:[{role:'assistant',text:'Trabajo nuevo. Contame qué hay que fabricar o cargá el plano.'}]});undoBuf=null;$('#ov').classList.remove('on');save('p');rChat();renderAll();location.hash='pedido'};
 $('#bDup').onclick=()=>{proj={...clone(proj),id:uid(),nombre:proj.nombre+' (copia)'};proj.doc.nro='';proj.doc.presuId='';$('#ov').classList.remove('on');save('p');rChat();renderAll()};
-const VIEWS=['pedido','corte','presupuesto','clientes','ajustes'];
-function route(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'pedido';if(!ROL.admin&&(v==='presupuesto'||v==='clientes')){v='pedido';if(location.hash.slice(1)!=='pedido')history.replaceState(null,'','#pedido')}for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);document.querySelectorAll('.tabs a').forEach(a=>{const on=a.hash==='#'+v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+const VIEWS=['pedido','corte','presupuesto','clientes','ajustes'];let PIDE='',ANTES='pedido';
+function route(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'pedido';if(!ROL.admin&&(v==='presupuesto'||v==='clientes')){PIDE=v;pedirClave();v=VIEWS.includes(ANTES)&&ANTES!==PIDE?ANTES:'pedido';if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}ANTES=v;for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);document.querySelectorAll('.tabs a').forEach(a=>{const on=a.hash==='#'+v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
 window.addEventListener('hashchange',route);
-lsLoad();rChat();renderAll();route();dbInit();srvInit();
+lsLoad();aplicarRol();rChat();renderAll();route();dbInit();srvInit();
 }
 </script>
 </body>

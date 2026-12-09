@@ -3,3 +3,8 @@
 .mmbar .mmlogo{display:flex;align-items:center;color:#fff;margin-right:16px}.mmbar .mmlogo svg{height:30px;width:auto;display:block}.mmbar .iso{fill:#ff931e}
 .mmbar a.tab{color:#f0f0f0;text-decoration:none;padding:7px 16px;border-radius:8px}.mmbar a.tab:hover{background:rgb(0 0 0/.15)}
 .mmbar a.tab.on{background:#ff931e;color:#231a10;font-weight:600}
+
+/* Metromaderas: fuera los carteles de Lamina, donaciones y avisos a su autor (ocupaban lugar en pantalla).
+   Se ocultan en vez de borrarse porque el código de la página todavía los busca. */
+header > h1, .kofi, [data-feedback], .mmhide, #optin,
+.menu a[href*="marcelfarres"], #helpdlg li:has(a[href*="marcelfarres"]) { display:none !important }
