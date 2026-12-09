@@ -17,7 +17,10 @@ def test_every_parameter_of_every_technique_reaches_the_slicer(page, server):
     assert modes, "no techniques"
     for m in modes:
         use(page, mode=m["name"])
-        ids, want = sweep_values(m["common"] + m["params"])
+        schema = m["common"] + m["params"]
+        if m["name"] == "mueble":                              # Metromaderas: el mueble se arma de sus medidas, sin modelo 3D que preparar ni cortes que mover
+            schema = [p for p in schema if p["group"] not in ("model", "slices")]
+        ids, want = sweep_values(schema)
         assert len(want) > 20, (m["name"], len(want))          # the sweep must really be sweeping
         set_fields(page, ids)
         settle(page)

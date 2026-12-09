@@ -717,7 +717,10 @@ def slice_model(client: str = Form(...), mode: str = Form(...), params: str = Fo
     if mode == "mueble":                           # Metromaderas: el mueble no usa el modelo cargado, pero lo recuerda…
         antes = job
         job, jd, mpath = _mueble_source(client, params)
-        if antes and not antes.startswith("mueble_"):
+        if antes and antes.startswith("mueble_"):          # otro mueble (cambió una medida): el modelo de antes sigue siendo aquel
+            viejo = job_dir(client, antes) / "prev.txt"
+            antes = viejo.read_text().strip() if viejo.exists() else ""
+        if antes and antes != job:
             (jd / "prev.txt").write_text(antes)
     else:                                          # …para volver a él al pasar a otra técnica
         if job.startswith("mueble_"):
