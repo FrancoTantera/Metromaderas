@@ -14,12 +14,16 @@ versión 0.4.2, con lo del taller agregado encima.
     placa y de laca lleva consumidos. Se exporta a planilla (CSV para Excel) y a copia de seguridad.
   - Todo se guarda en esta PC, en `working-files\metromaderas`. Conviene copiar esa carpeta (o bajar
     la copia de seguridad) cada tanto.
-  - **Contraseña de presupuestos** (Ajustes → Contraseña de presupuestos): con ella puesta, el personal
-    ve Pedido, Placas y Ajustes sin precios; Presupuesto 🔒 y Clientes 🔒 piden la contraseña al tocarlos.
-    Hasta que no se pone una contraseña, la app no pide nada. La sesión dura 12 horas o hasta «Salir de
-    presupuestos». Si se olvida la contraseña, se borra el archivo `working-files\metromaderas\clave.json`.
-  - En la **versión web** también se puede poner, pero vale sólo para ese navegador y es más débil
-    (frena al personal, no a alguien que sepa usar las herramientas del navegador).
+  - **Usuarios** (portada de entrada): la app abre con una portada que pide usuario y contraseña, tanto
+    en Administración como en Diseño CNC. La primera vez pide crear el usuario de administración; los
+    demás se crean en Ajustes → Usuarios. Hay dos roles: **Administración** (ve todo) y **Taller** (ve
+    Pedido, Placas, Ajustes sin precios y Diseño CNC; Presupuesto 🔒 y Clientes 🔒 piden entrar con un
+    usuario de administración). La sesión dura 12 horas o hasta «Salir», arriba a la derecha.
+    En la PC del taller los usuarios valen para todas las computadoras que entran a ella. Si se olvidan
+    todas las contraseñas, se borra `working-files\metromaderas\usuarios.json` y la app pide crear uno nuevo.
+  - En la **versión web** los usuarios se guardan en cada navegador: en cada computadora hay que crearlos
+    de nuevo, y es más débil (frena al que no tiene usuario, no a alguien que sepa usar las herramientas
+    del navegador).
   - **Varias PCs**: `Iniciar Lamina Metromaderas (Windows).bat` atiende sólo a la PC donde se abre. Para
     que entren las demás PCs del taller, abrí en la PC principal
     `Iniciar Lamina Metromaderas - red del taller (Windows).bat`: muestra la dirección

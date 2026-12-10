@@ -232,29 +232,70 @@ MM_DATA = pathlib.Path("working-files", "metromaderas").resolve()
 MM_KEYS = ("cfg", "projs", "estado", "clientes", "presus")
 
 
-# Presupuestos y clientes, con contraseña: sin ella (el personal) no se leen ni se escriben, y de los trabajos se
-# quita el presupuesto. Mientras no haya contraseña puesta, entra cualquiera, como antes.
+# Usuarios: la portada pide usuario y contraseña. Dos roles: "admin" ve todo; "taller" ve pedidos, placas y Diseño
+# CNC, pero no presupuestos, clientes ni precios. Mientras no haya ningún usuario, la portada pide crear el primero
+# (de administración) y entra cualquiera, como antes. El archivo clave.json de la versión anterior pasa a ser el
+# usuario "admin".
 MM_PRIVADO = ("clientes", "presus")
-MM_SESIONES: set[str] = set()                          # en memoria: al reiniciar Lamina hay que volver a entrar
-
-
-def _mm_clave() -> dict | None:
-    f = MM_DATA / "clave.json"
-    return json.loads(f.read_text()) if f.exists() else None
+MM_ROLES = ("admin", "taller")
+MM_SESIONES: dict[str, dict] = {}                     # en memoria: al reiniciar la app hay que volver a entrar
+MM_HORAS = 12
 
 
 def _mm_hash(clave: str, sal: str) -> str:
     return hashlib.pbkdf2_hmac("sha256", clave.encode(), bytes.fromhex(sal), 200_000).hex()
 
 
+def _mm_usuarios() -> dict:
+    f = MM_DATA / "usuarios.json"
+    if f.exists():
+        return json.loads(f.read_text())
+    vieja = MM_DATA / "clave.json"
+    if vieja.exists():
+        c = json.loads(vieja.read_text())
+        return {"admin": {"nombre": "admin", "sal": c["sal"], "hash": c["hash"], "rol": "admin"}}
+    return {}
+
+
+def _mm_guardar_usuarios(u: dict):
+    MM_DATA.mkdir(parents=True, exist_ok=True)
+    tmp = MM_DATA / "usuarios.tmp"
+    tmp.write_text(json.dumps(u, ensure_ascii=False))
+    os.replace(tmp, MM_DATA / "usuarios.json")
+    (MM_DATA / "clave.json").unlink(missing_ok=True)
+
+
+def _mm_sesion(request: Request) -> dict | None:
+    """Quién entró en este navegador: {usuario, rol}. Sin usuarios creados, cualquiera es administración."""
+    import time
+    if not _mm_usuarios():
+        return {"usuario": "", "rol": "admin"}
+    s = MM_SESIONES.get(request.cookies.get("mm_s", ""))
+    if not s or s["hasta"] < time.time():
+        return None
+    u = _mm_usuarios().get(s["clave"])
+    return {"usuario": u["nombre"], "rol": u["rol"]} if u else None
+
+
 def _mm_admin(request: Request) -> bool:
-    return _mm_clave() is None or request.cookies.get("mm_s", "") in MM_SESIONES
+    s = _mm_sesion(request)
+    return bool(s) and s["rol"] == "admin"
 
 
-def _mm_bien(clave: str) -> bool:
+def _mm_entra(usuario: str, clave: str) -> str | None:
     import hmac
-    c = _mm_clave()
-    return c is not None and hmac.compare_digest(_mm_hash(clave, c["sal"]), c["hash"])
+    k = usuario.strip().lower()
+    u = _mm_usuarios().get(k)
+    return k if u and hmac.compare_digest(_mm_hash(clave, u["sal"]), u["hash"]) else None
+
+
+def _mm_cookie(k: str, cuerpo: dict) -> Response:
+    import time
+    tok = base64.urlsafe_b64encode(os.urandom(24)).decode()
+    MM_SESIONES[tok] = {"clave": k, "hasta": time.time() + MM_HORAS * 3600}
+    r = Response(json.dumps(cuerpo), media_type="application/json")
+    r.set_cookie("mm_s", tok, httponly=True, samesite="strict", max_age=MM_HORAS * 3600)
+    return r
 
 
 def _mm_leer(key: str):
@@ -279,62 +320,100 @@ def mm_ping():
 
 @app.get("/api/mm/acceso")
 def mm_acceso(request: Request):
-    return {"clave": _mm_clave() is not None, "admin": _mm_admin(request)}
+    s = _mm_sesion(request)
+    hay = bool(_mm_usuarios())
+    return {"usuarios": hay, "usuario": s["usuario"] if s else None, "rol": s["rol"] if s else None,
+            "clave": hay, "admin": bool(s) and s["rol"] == "admin"}
 
 
 @app.post("/api/mm/entrar")
 async def mm_entrar(request: Request):
-    clave = str((await request.json()).get("clave", ""))
-    if not _mm_bien(clave):
+    b = await request.json()
+    k = _mm_entra(str(b.get("usuario", "")), str(b.get("clave", "")))
+    if not k:
         await asyncio.sleep(1.5)                        # adivinar de a muchas no sirve
-        raise HTTPException(403, "Contraseña incorrecta")
-    tok = base64.urlsafe_b64encode(os.urandom(24)).decode()
-    MM_SESIONES.add(tok)
-    r = Response(b'{"ok":true}', media_type="application/json")
-    r.set_cookie("mm_s", tok, httponly=True, samesite="strict", max_age=12 * 3600)
-    return r
+        raise HTTPException(403, "Usuario o contraseña incorrectos")
+    u = _mm_usuarios()[k]
+    return _mm_cookie(k, {"ok": True, "usuario": u["nombre"], "rol": u["rol"]})
 
 
 @app.post("/api/mm/salir")
 def mm_salir(request: Request):
-    MM_SESIONES.discard(request.cookies.get("mm_s", ""))
+    MM_SESIONES.pop(request.cookies.get("mm_s", ""), None)
     r = Response(b'{"ok":true}', media_type="application/json")
     r.delete_cookie("mm_s")
     return r
 
 
-@app.post("/api/mm/clave")
-async def mm_clave(request: Request):
-    """Poner, cambiar o sacar la contraseña (nueva vacía = sin contraseña). Si ya hay una, pide la actual."""
+@app.get("/api/mm/usuarios")
+def mm_usuarios(request: Request):
+    if not _mm_admin(request):
+        raise HTTPException(403, "Sólo administración")
+    return [{"usuario": u["nombre"], "rol": u["rol"]} for u in _mm_usuarios().values()]
+
+
+@app.post("/api/mm/usuarios")
+async def mm_usuario_guardar(request: Request):
+    """Crear un usuario o cambiarle la contraseña o el rol (clave vacía = la deja). El primero lo crea cualquiera y es
+    de administración; después, sólo administración."""
     b = await request.json()
-    if _mm_clave() is not None and not (_mm_admin(request) and _mm_bien(str(b.get("actual", "")))):
-        await asyncio.sleep(1.5)
-        raise HTTPException(403, "La contraseña actual no es correcta")
-    nueva = str(b.get("nueva", ""))
-    f = MM_DATA / "clave.json"
-    MM_SESIONES.clear()
-    if not nueva:
-        f.unlink(missing_ok=True)
-        return {"ok": True, "clave": False}
-    if len(nueva) < 4:
+    todos = _mm_usuarios()
+    primero = not todos
+    yo = MM_SESIONES.get(request.cookies.get("mm_s", ""), {}).get("clave")
+    if not primero and not _mm_admin(request):
+        raise HTTPException(403, "Sólo administración")
+    nombre = str(b.get("usuario", "")).strip()
+    k, clave, rol = nombre.lower(), str(b.get("clave", "")), "admin" if primero else str(b.get("rol", "taller"))
+    if not nombre or len(nombre) > 40:
+        raise HTTPException(400, "Falta el nombre de usuario")
+    if rol not in MM_ROLES:
+        raise HTTPException(400, "Rol desconocido")
+    if (k not in todos or clave) and len(clave) < 4:
         raise HTTPException(400, "La contraseña tiene que tener al menos 4 caracteres")
-    sal = os.urandom(16).hex()
-    MM_DATA.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps({"sal": sal, "hash": _mm_hash(nueva, sal)}))
-    tok = base64.urlsafe_b64encode(os.urandom(24)).decode()
-    MM_SESIONES.add(tok)                                # quien la pone queda adentro
-    r = Response(b'{"ok":true,"clave":true}', media_type="application/json")
-    r.set_cookie("mm_s", tok, httponly=True, samesite="strict", max_age=12 * 3600)
-    return r
+    u = todos.get(k, {"nombre": nombre})
+    if clave:
+        u["sal"] = os.urandom(16).hex()
+        u["hash"] = _mm_hash(clave, u["sal"])
+    u["rol"] = rol
+    todos[k] = u
+    if not any(x["rol"] == "admin" for x in todos.values()):
+        raise HTTPException(400, "Tiene que quedar al menos un usuario de administración")
+    _mm_guardar_usuarios(todos)
+    if clave:                                           # a ese usuario se le cierran las sesiones abiertas
+        for t in [t for t, s in MM_SESIONES.items() if s["clave"] == k]:
+            del MM_SESIONES[t]
+    if primero or (clave and k == yo):
+        return _mm_cookie(k, {"ok": True, "usuario": nombre, "rol": rol})   # quien crea el primero, o se cambia la suya, queda adentro
+    return {"ok": True}
+
+
+@app.delete("/api/mm/usuarios/{nombre}")
+def mm_usuario_borrar(nombre: str, request: Request):
+    if not _mm_admin(request):
+        raise HTTPException(403, "Sólo administración")
+    todos = _mm_usuarios()
+    k = nombre.strip().lower()
+    if k not in todos:
+        raise HTTPException(404, "No existe ese usuario")
+    del todos[k]
+    if not any(x["rol"] == "admin" for x in todos.values()):
+        raise HTTPException(400, "Tiene que quedar al menos un usuario de administración")
+    _mm_guardar_usuarios(todos)
+    for t in [t for t, s in MM_SESIONES.items() if s["clave"] == k]:
+        del MM_SESIONES[t]
+    return {"ok": True}
 
 
 @app.get("/api/mm/{key}")
 def mm_get(key: str, request: Request):
     if key not in MM_KEYS:
         raise HTTPException(404, "no existe")
-    admin = _mm_admin(request)
+    ses = _mm_sesion(request)
+    if not ses:
+        raise HTTPException(401, "Hay que entrar con usuario y contraseña")
+    admin = ses["rol"] == "admin"
     if key in MM_PRIVADO and not admin:
-        raise HTTPException(403, "Hace falta la contraseña de presupuestos")
+        raise HTTPException(403, "Sólo administración")
     data = _mm_leer(key)
     if key == "projs" and not admin and isinstance(data, dict):
         data = {k: {**v, "doc": None} for k, v in data.items()}   # el trabajo sí, su presupuesto no
@@ -345,9 +424,12 @@ def mm_get(key: str, request: Request):
 async def mm_put(key: str, request: Request):
     if key not in MM_KEYS:
         raise HTTPException(404, "no existe")
-    admin = _mm_admin(request)
+    ses = _mm_sesion(request)
+    if not ses:
+        raise HTTPException(401, "Hay que entrar con usuario y contraseña")
+    admin = ses["rol"] == "admin"
     if key in MM_PRIVADO and not admin:
-        raise HTTPException(403, "Hace falta la contraseña de presupuestos")
+        raise HTTPException(403, "Sólo administración")
     data = json.loads(await request.body())
     if key == "projs" and not admin and isinstance(data, dict):
         antes = _mm_leer("projs") or {}                 # el personal no ve los presupuestos: se conservan los guardados
