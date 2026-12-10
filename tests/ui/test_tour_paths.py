@@ -135,6 +135,8 @@ def visitor(browser, url, **kw):
     ctx.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', {get: () => false})")
     pg = ctx.new_page(); pg.errors = []; pg.on("pageerror", lambda e: pg.errors.append(str(e)))
     pg.goto(url + "/"); settle(pg)
+    pg.wait_for_selector("#mmP:not([hidden])")        # Metromaderas: sin programa, la portada de usuario aparece;
+    pg.evaluate("document.getElementById('mmP').hidden = true")   # este test no prueba eso (tests/test_mm_usuarios.py)
     return ctx, pg
 
 
