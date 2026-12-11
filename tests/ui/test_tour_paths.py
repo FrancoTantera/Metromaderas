@@ -132,11 +132,11 @@ def test_every_machine_has_a_path_and_every_path_an_example(page):
 def visitor(browser, url, **kw):
     """A browser that has never seen Lamina and does not say it is driven by a program (the tour is never offered to one that does)."""
     ctx = browser.new_context(**kw)
-    ctx.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', {get: () => false})")
+    # Metromaderas: sólo la entrada (mm-login.js) se entera de que lo maneja un programa, así no pide iniciar sesión
+    # (eso lo prueba tests/test_mm_usuarios.py); para Lamina es una visita como cualquiera
+    ctx.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', {get: () => !!document.currentScript?.src.endsWith('mm-login.js')})")
     pg = ctx.new_page(); pg.errors = []; pg.on("pageerror", lambda e: pg.errors.append(str(e)))
     pg.goto(url + "/"); settle(pg)
-    pg.wait_for_selector("#mmP:not([hidden])")        # Metromaderas: sin programa, la portada de usuario aparece;
-    pg.evaluate("document.getElementById('mmP').hidden = true")   # este test no prueba eso (tests/test_mm_usuarios.py)
     return ctx, pg
 
 

@@ -1,185 +1,201 @@
-/* Metromaderas: portada de entrada con usuario y contraseña, para Administración y Diseño CNC.
+/* Metromaderas: la entrada a la app. Tres cuentas fijas:
 
-   Dos roles: "admin" (administración: ve todo) y "taller" (pedidos, placas y Diseño CNC; sin presupuestos, clientes
-   ni precios). La primera vez pide crear el usuario de administración.
+   - "Administración" (rol admin): entra sólo a Administración (pedido, placas, presupuesto, cartera, resumen, ajustes).
+   - "CNC" (rol taller): entra sólo a Diseño CNC.
+   - "Franco" (rol todo): entra a las dos; para los datos cuenta como administración. Es oculta: no figura en el cartel;
+     se entra eligiendo cualquiera de las otras dos y escribiendo su contraseña.
 
-   - En la PC del taller (la app abierta con el arrancador) los usuarios los guarda la PC, en
-     working-files/metromaderas/usuarios.json, y valen para todas las computadoras que entran a ella.
-   - En la versión web no hay servidor: los usuarios se guardan cifrados en este navegador y valen sólo acá.
-     Frena al que no tiene usuario, pero alguien que sepa usar las herramientas del navegador podría pasarla.
+   Inicio es la portada: siempre se ve sin sesión (la madera, la fresa y «Iniciar sesión» arriba a la derecha). Al
+   entrar, cada cuenta va a su parte. La sesión es de esta pestaña: una pestaña nueva, o abrir la app de nuevo, pide
+   entrar otra vez. Administración o Diseño CNC sin sesión mandan a la portada, y después de entrar se vuelve ahí.
 
-   window.MM: {usuario, rol, server, listo (promesa), entrar({motivo}), salir(), usuarios(), guardarUsuario(u),
-   borrarUsuario(nombre)}. Se carga justo después de la barra .mmbar, sin defer: tapa la página antes de que se vea. */
+   - En la PC del taller (la app abierta con el arrancador) la contraseña la controla la PC (web/app.py).
+   - En la versión web no hay servidor: la controla este archivo con la misma huella (PBKDF2). Frena al que no sabe la
+     contraseña, pero alguien que sepa usar las herramientas del navegador podría pasarla.
+
+   window.MM: {usuario, rol, server, listo (promesa), entrar({ir}), salir(), usuarios()}. Se carga justo después de la
+   barra .mmbar, sin defer: tapa la página antes de que se vea. */
 (() => {
   const SRC = document.currentScript.src, API = new URL('../api/mm/', SRC).href;
-  const LS_U = 'mm_usuarios', LS_S = 'mm_sesion', HORAS = 12;
+  const LS_S = 'mm_sesion', TAB = 'mm_tab', HORAS = 12;
   const pruebas = navigator.webdriver;          // las pruebas automáticas de la app no pasan por la portada
-  let fin; const listo = new Promise(r => fin = r);
-  const MM = window.MM = {usuario: null, rol: null, server: false, listo, entrar: mostrar, salir, usuarios, guardarUsuario, borrarUsuario};
+  const CUENTAS = {
+    administracion: {nombre: 'Administración', rol: 'admin', sal: 'bW0tYWRtLXRhbGxlcg==', hash: 'd92O8nzQZCibqeUWH830C+7UXqOYJ9VK7rlhVDHIjqM='},
+    cnc: {nombre: 'CNC', rol: 'taller', sal: 'bW0tY25jLXRhbGxlcg==', hash: 'KHiyfgI/rICnmwMSSBLJnvoIj/GN9Im1fz8KIkNuFmU='},
+    franco: {nombre: 'Franco', rol: 'todo', oculta: true, sal: 'bW0tZnJhbmNvLXRhbGxlcg==', hash: 'lNz4KXgWliDgSzjH86/MmTpLJleEZrEeTe6kFO9U+7o='},
+  };
+  const PORTADA = new URL('../inicio/', SRC), ADMIN = new URL('../admin/', SRC), CNC = new URL('../', SRC);
+  const casa = rol => (rol === 'taller' ? CNC : ADMIN).href;
+  const puede = (rol, parte) => rol === 'todo' || parte === (rol === 'admin' ? 'adm' : 'cnc');
+  const parteDe = u => { const p = new URL(u, location.href).pathname; return p.startsWith(PORTADA.pathname) ? 'inicio' : p.startsWith(ADMIN.pathname.replace(/\/$/, '')) ? 'adm' : 'cnc' };
+  const bienv = !!document.getElementById('cintas');   // Inicio: la portada, sobre la madera animada
+  const aqui = bienv ? 'inicio' : parteDe(location.href);
 
-  /* ---------- guardado: el servidor del taller o este navegador ---------- */
-  const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
+  let fin; const listo = new Promise(r => fin = r);
+  const MM = window.MM = {usuario: null, rol: null, server: false, listo, entrar, salir, usuarios,
+    guardarUsuario: async () => { throw new Error('Las cuentas son fijas: Administración y CNC') }, borrarUsuario: async () => { throw new Error('Las cuentas son fijas') }};
+
+  const lsGet = (st, k, d) => { try { return JSON.parse(st.getItem(k)) ?? d } catch (e) { return d } };
   const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
-  async function hash(clave, sal) {
-    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveBits']);
-    return b64(await crypto.subtle.deriveBits({name: 'PBKDF2', salt: Uint8Array.from(atob(sal), c => c.charCodeAt(0)), iterations: 200000, hash: 'SHA-256'}, k, 256));
+  const clave = s => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  async function hash(c, sal) {
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(c), 'PBKDF2', false, ['deriveBits']);
+    return b64(await crypto.subtle.deriveBits({name: 'PBKDF2', salt: Uint8Array.from(atob(sal), x => x.charCodeAt(0)), iterations: 200000, hash: 'SHA-256'}, k, 256));
   }
-  function locales() {
-    let u = lsGet(LS_U, null);
-    const vieja = lsGet('mm_clave_local', null);  // la contraseña de la versión anterior pasa a ser el usuario "admin"
-    if (!u && vieja) { u = {admin: {nombre: 'admin', sal: vieja.sal, hash: vieja.hash, rol: 'admin'}}; localStorage.setItem(LS_U, JSON.stringify(u)) }
-    return u || {};
-  }
-  async function pide(ruta, cuerpo, metodo) {
-    const r = await fetch(API + ruta, cuerpo === undefined && !metodo ? {cache: 'no-store'} :
-      {method: metodo || 'POST', headers: {'content-type': 'application/json'}, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo)});
+  async function pide(ruta, cuerpo) {
+    const r = await fetch(API + ruta, cuerpo === undefined ? {cache: 'no-store'} :
+      {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(cuerpo)});
     let j = null; try { j = await r.json() } catch (e) {}
     if (!r.ok) throw new Error(j?.detail || 'Error ' + r.status);
     return j;
   }
   const espera = ms => new Promise(r => setTimeout(r, ms));
 
-  async function estado() {                       // → {hay: hay usuarios, usuario, rol}
+  async function estado() {                       // → {usuario, rol} de esta pestaña, o nulls
     try { const r = await fetch(API + 'ping', {cache: 'no-store'}); MM.server = r.ok && (await r.json()).ok === true } catch (e) { MM.server = false }
-    if (MM.server) { const a = await pide('acceso'); return {hay: a.usuarios, usuario: a.usuario, rol: a.rol} }
-    const u = locales(), s = lsGet(LS_S, null), hay = Object.keys(u).length > 0;
-    const yo = s && s.hasta > Date.now() && u[s.k];
-    return {hay, usuario: hay ? (yo ? yo.nombre : null) : '', rol: hay ? (yo ? yo.rol : null) : 'admin'};
+    if (!sessionStorage.getItem(TAB)) return {usuario: null, rol: null};
+    if (MM.server) { const a = await pide('acceso'); return {usuario: a.usuario, rol: a.rol} }
+    const s = lsGet(sessionStorage, LS_S, null), yo = s && s.hasta > Date.now() && CUENTAS[s.k];
+    return {usuario: yo ? yo.nombre : null, rol: yo ? yo.rol : null};
   }
-  async function login(usuario, clave) {
-    if (MM.server) return pide('entrar', {usuario, clave});
-    const k = usuario.trim().toLowerCase(), u = locales()[k];
-    if (!u || await hash(clave, u.sal) !== u.hash) { await espera(1500); throw new Error('Usuario o contraseña incorrectos') }
-    localStorage.setItem(LS_S, JSON.stringify({k, hasta: Date.now() + HORAS * 3600e3}));
+  async function login(usuario, c) {
+    let r;
+    if (MM.server) r = await pide('entrar', {usuario, clave: c});
+    else {
+      let k = clave(usuario), u = CUENTAS[k];
+      if (!u || await hash(c, u.sal) !== u.hash) {                // la cuenta oculta entra con cualquiera de las otras dos
+        const h = Object.entries(CUENTAS).filter(([, x]) => x.oculta); k = null;
+        for (const [kk, x] of h) if (await hash(c, x.sal) === x.hash) { k = kk; break }
+        if (!k) { await espera(1200); throw new Error('Contraseña incorrecta') }
+        u = CUENTAS[k];
+      }
+      sessionStorage.setItem(LS_S, JSON.stringify({k, hasta: Date.now() + HORAS * 3600e3}));
+      r = {usuario: u.nombre, rol: u.rol};
+    }
+    sessionStorage.setItem(TAB, '1');
+    return r;
   }
   async function salir() {
-    if (MM.server) { try { await pide('salir', {}) } catch (e) {} for (const k of ['mm_clientes', 'mm_presus']) localStorage.removeItem(k) }
-    localStorage.removeItem(LS_S); location.reload();
+    if (MM.server) { try { await pide('salir', {}) } catch (e) {} for (const k of ['mm_clientes', 'mm_presus', 'mm_gastos']) localStorage.removeItem(k) }
+    sessionStorage.removeItem(LS_S); sessionStorage.removeItem(TAB);
+    location.replace(PORTADA.href);
   }
-  async function usuarios() {
-    if (MM.server) return pide('usuarios');
-    return Object.values(locales()).map(u => ({usuario: u.nombre, rol: u.rol}));
+  async function usuarios() { return Object.values(CUENTAS).filter(u => !u.oculta).map(u => ({usuario: u.nombre, rol: u.rol})) }
+  // desde Administración o Diseño CNC: se entra por la portada y después se vuelve a esta página
+  function entrar(op = {}) {
+    const u = new URL(PORTADA.href); const v = new URL(location.href);
+    if (op.ir) v.hash = '#' + op.ir;
+    u.searchParams.set('volver', v.href); location.replace(u.href);
   }
-  async function guardarUsuario({usuario, clave, rol}) {   // crea, o cambia contraseña (vacía = la deja) y rol
-    usuario = String(usuario || '').trim();
-    if (MM.server) return pide('usuarios', {usuario, clave, rol});
-    const todos = locales(), k = usuario.toLowerCase(), primero = !Object.keys(todos).length;
-    if (!usuario) throw new Error('Falta el nombre de usuario');
-    if ((!todos[k] || clave) && String(clave || '').length < 4) throw new Error('La contraseña tiene que tener al menos 4 caracteres');
-    const u = todos[k] || {nombre: usuario};
-    if (clave) { u.sal = b64(crypto.getRandomValues(new Uint8Array(16))); u.hash = await hash(clave, u.sal) }
-    u.rol = primero ? 'admin' : (rol === 'admin' ? 'admin' : 'taller');
-    todos[k] = u;
-    if (!Object.values(todos).some(x => x.rol === 'admin')) throw new Error('Tiene que quedar al menos un usuario de administración');
-    localStorage.setItem(LS_U, JSON.stringify(todos));
-    if (primero) localStorage.setItem(LS_S, JSON.stringify({k, hasta: Date.now() + HORAS * 3600e3}));
-  }
-  async function borrarUsuario(nombre) {
-    if (MM.server) return pide('usuarios/' + encodeURIComponent(nombre), undefined, 'DELETE');
-    const todos = locales(); delete todos[String(nombre).toLowerCase()];
-    if (!Object.values(todos).some(x => x.rol === 'admin')) throw new Error('Tiene que quedar al menos un usuario de administración');
-    localStorage.setItem(LS_U, JSON.stringify(todos));
-  }
+  // a dónde ir después de entrar (sólo páginas de esta misma app)
+  const volver = () => { try { const q = new URLSearchParams(location.search).get('volver'); if (!q) return null; const v = new URL(q, location.href); return v.origin === location.origin ? v.href : null } catch (x) { return null } };
 
-  /* ---------- la portada ---------- */
+  /* ---------- estilos: la portada, el botón «Iniciar sesión» y qué ve cada cuenta ---------- */
   const css = document.createElement('style');
   css.textContent = `
-#mmP{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;overflow:auto;
- background:radial-gradient(1200px 600px at 50% -10%,#4a4a4a,#2b2b2b 60%,#232323);font-family:Jost,Inter,system-ui,sans-serif;color:#f0f0f0}
+.mmbar .mmnav a.tab[href$="inicio/"]{display:none}
+html.mm-rol-admin .mmbar [data-sec=cnc],html.mm-rol-cnc .mmbar [data-sec=adm]{display:none}
+html.mm-fuera .mmbar .mmnav,html.mm-fuera .mmbar .mmcta:not(.mmentrar),html.mm-fuera .mmbar .mmuser{display:none}
+.mmbar .mmentrar{margin-left:auto;animation:mmSube .9s cubic-bezier(.2,.75,.2,1) 2s both}
+.mmbar .mmentrar::before{display:none}
+#mmTapa{position:fixed;inset:0;z-index:2147483000;background:#141312}
+#mmP{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;overflow:auto;font-family:Jost,Inter,system-ui,sans-serif;color:#f0f0f0;
+ background:radial-gradient(42% 48% at 50% 52%,rgb(255 147 30/.13),transparent 72%),rgb(8 7 6/.5);animation:mmIn .5s ease both}
 #mmP[hidden]{display:none}
-#mmP .card{width:min(400px,100%);background:#333;border:1px solid #4b4b4b;border-top:4px solid #ff931e;border-radius:16px;padding:34px 30px 26px;
- box-shadow:0 24px 60px rgb(0 0 0/.45)}
-#mmP .logo{display:flex;justify-content:center;color:#fff;margin-bottom:6px}#mmP .logo svg{height:54px;width:auto}#mmP .iso{fill:#ff931e}
-#mmP .lema{text-align:center;color:#bdbdbd;font-size:15px;letter-spacing:.04em;margin:0 0 24px}
-#mmP h1{font:600 20px Jost,Inter,system-ui,sans-serif;margin:0 0 6px}#mmP p.sub{margin:0 0 16px;color:#bdbdbd;font-size:14px;line-height:1.45}
-#mmP label{display:block;font-size:13px;color:#cfcfcf;margin:12px 0 5px}
-#mmP input{width:100%;box-sizing:border-box;font:16px Jost,Inter,system-ui,sans-serif;padding:11px 12px;border-radius:9px;border:1px solid #555;background:#2b2b2b;color:#fff}
-#mmP input:focus{outline:2px solid #ff931e;outline-offset:1px;border-color:#ff931e}
-#mmP .err{color:#ffb4a0;min-height:1.3em;font-size:14px;margin:10px 0 0}
-#mmP .bts{display:flex;gap:10px;margin-top:14px}#mmP button{flex:1;font:600 16px Jost,Inter,system-ui,sans-serif;padding:11px;border-radius:9px;border:0;cursor:pointer}
-#mmP button.go{background:#ff931e;color:#231a10}#mmP button.go:disabled{opacity:.6;cursor:wait}#mmP button.no{background:#4b4b4b;color:#f0f0f0}
-#mmP .nota{font-size:12px;color:#9a9a9a;margin:18px 0 0;line-height:1.45;text-align:center}
-#mmP .hola{display:none}
-/* la bienvenida en Inicio: primero aparecen las cintas y la fresa, a los dos segundos el cartel, de vidrio sobre la madera */
-html.mm-bienv main,html.mm-bienv footer,html.mm-bienv .mmbar{visibility:hidden}
-html.mm-bienv #cintas g[mask]{mask:none}
-html.mm-bienv #mmP{background:radial-gradient(42% 48% at 50% 52%,rgb(255 147 30/.13),transparent 72%),rgb(8 7 6/.28);animation:mmIn 1.6s ease both}
-html.mm-bienv #mmP .card{position:relative;width:min(420px,100%);padding:38px 34px 28px;border-radius:24px;border:1px solid rgb(255 255 255/.1);border-top-color:rgb(255 200 140/.28);
- background:linear-gradient(160deg,rgb(40 34 29/.62),rgb(16 14 12/.72));-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25);
+#mmP .card{position:relative;width:min(430px,100%);padding:38px 34px 28px;border-radius:24px;border:1px solid rgb(255 255 255/.1);border-top-color:rgb(255 200 140/.28);
+ background:linear-gradient(160deg,rgb(40 34 29/.66),rgb(16 14 12/.78));-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25);
  box-shadow:0 30px 80px rgb(0 0 0/.55),0 0 0 1px rgb(0 0 0/.25),0 0 90px -20px rgb(255 147 30/.35),inset 0 1px 0 rgb(255 255 255/.06);
- animation:mmCard 1.2s cubic-bezier(.2,.75,.2,1) 2s both}
-html.mm-bienv #mmP .card>*{animation:mmSube .8s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(2.25s + var(--i,0) * 90ms)}
-html.mm-bienv #mmP .hola{display:block;text-align:center;font:500 12px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#ffb35c;margin:2px 0 6px}
-html.mm-bienv #mmP .lema{margin-bottom:26px;color:#cbbfb2}
-html.mm-bienv #mmP h1{font:700 26px/1.2 "Nunito Sans",Jost,system-ui,sans-serif;letter-spacing:-.015em;text-align:center;margin:0 0 8px;max-width:none;text-wrap:balance}
-html.mm-bienv #mmP p.sub{text-align:center}
-html.mm-bienv #mmP input{background:rgb(0 0 0/.28);border-color:rgb(255 255 255/.12);border-radius:12px;transition:border-color .2s,background .2s}
-html.mm-bienv #mmP input:focus{background:rgb(0 0 0/.4)}
-html.mm-bienv #mmP button{border-radius:12px;transition:transform .15s,box-shadow .2s,filter .2s}
-html.mm-bienv #mmP button.go{background:linear-gradient(180deg,#ffa53d,#ff8a00);box-shadow:0 10px 26px -8px rgb(255 140 0/.7)}
-html.mm-bienv #mmP button.go:hover{filter:brightness(1.06);transform:translateY(-1px)}
-html.mm-bienv #mmP.chau{animation:mmOut .45s ease both}
+ animation:mmCard .9s cubic-bezier(.2,.75,.2,1) both}
+#mmP .card>*{animation:mmSube .7s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.15s + var(--i,0) * 70ms)}
+#mmP .cerrar{position:absolute;right:14px;top:12px;width:34px;height:34px;border:0;border-radius:10px;background:transparent;color:#a69f97;font:400 20px/1 system-ui;cursor:pointer}
+#mmP .cerrar:hover{background:rgb(255 255 255/.08);color:#fff}
+#mmP .hola{text-align:center;font:500 12px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#ffb35c;margin:2px 0 8px}
+#mmP .logo{display:flex;justify-content:center;color:#fff;margin-bottom:6px}#mmP .logo svg{height:50px;width:auto}#mmP .iso{fill:#fff}
+#mmP .lema{text-align:center;color:#cbbfb2;font-size:15px;letter-spacing:.04em;margin:0 0 24px}
+#mmP h1{font:700 26px/1.2 "Nunito Sans",Jost,system-ui,sans-serif;letter-spacing:-.015em;text-align:center;margin:0 0 6px;max-width:none}
+#mmP p.sub{margin:0 0 18px;color:#bdb3a8;font-size:14px;line-height:1.45;text-align:center}
+#mmP .cuentas{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 6px;border:0;padding:4px;border-radius:14px;background:rgb(0 0 0/.3);border:1px solid rgb(255 255 255/.08)}
+#mmP .cuentas legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#mmP .cuenta{position:relative;display:block;margin:0;padding:11px 8px;border-radius:10px;text-align:center;font:600 15px Jost,system-ui,sans-serif;color:#cfc7bd;cursor:pointer;transition:background .2s,color .2s}
+#mmP .cuenta:hover{color:#fff}
+#mmP .cuenta input{position:absolute;opacity:0;pointer-events:none}
+#mmP .cuenta:has(input:checked){background:#ff931e;color:#231a10;box-shadow:0 6px 18px -8px rgb(255 140 0/.8)}
+#mmP .cuenta:has(input:focus-visible){outline:2px solid #ff931e;outline-offset:2px}
+#mmP label.lc{display:block;font-size:13px;color:#cfcfcf;margin:14px 0 5px}
+#mmP input[type=password]{width:100%;box-sizing:border-box;font:16px Jost,Inter,system-ui,sans-serif;padding:12px 13px;border-radius:12px;border:1px solid rgb(255 255 255/.12);background:rgb(0 0 0/.28);color:#fff;transition:border-color .2s,background .2s}
+#mmP input[type=password]:focus{outline:2px solid #ff931e;outline-offset:1px;border-color:#ff931e;background:rgb(0 0 0/.4)}
+#mmP .oculto{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#mmP .err{color:#ffb4a0;min-height:1.3em;font-size:14px;margin:10px 0 0}
+#mmP button.go{width:100%;margin-top:12px;font:600 16px Jost,Inter,system-ui,sans-serif;padding:12px;border-radius:12px;border:0;cursor:pointer;color:#231a10;
+ background:linear-gradient(180deg,#ffa53d,#ff8a00);box-shadow:0 10px 26px -8px rgb(255 140 0/.7);transition:transform .15s,filter .2s}
+#mmP button.go:hover{filter:brightness(1.06);transform:translateY(-1px)}#mmP button.go:disabled{opacity:.6;cursor:wait}
+#mmP .nota{font-size:12px;color:#8b8580;margin:16px 0 0;line-height:1.45;text-align:center}
+#mmP.chau{animation:mmOut .4s ease both}
 @keyframes mmIn{from{opacity:0}}
 @keyframes mmCard{from{opacity:0;transform:translateY(18px) scale(.97);filter:blur(8px)}}
 @keyframes mmSube{from{opacity:0;transform:translateY(8px)}}
-@keyframes mmOut{to{opacity:0;transform:scale(1.02)}}
-@media (prefers-reduced-motion:reduce){html.mm-bienv #mmP .card,html.mm-bienv #mmP .card>*{animation-duration:.01s}}`;
+@keyframes mmOut{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){#mmP,#mmP .card,#mmP .card>*,.mmbar .mmentrar{animation-duration:.01s;animation-delay:0s}}`;
   document.head.appendChild(css);
-  const P = document.createElement('div');
-  P.id = 'mmP'; P.hidden = pruebas;
-  document.body.appendChild(P);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const logo = () => { const s = document.querySelector('.mmbar .mmlogo svg'); return s ? s.outerHTML : '<b style="font-size:28px">metromaderas</b>' };
-
-  const bienv = !!document.getElementById('cintas');   // Inicio: la portada es la bienvenida, sobre la madera animada
-  // a dónde volver después de entrar (sólo páginas de esta misma app)
-  const volver = () => { try { const v = new URL(new URLSearchParams(location.search).get('volver') || '', location.href); return v.origin === location.origin && v.href !== location.href ? v.href : null } catch (x) { return null } };
   const saludo = () => { const h = new Date().getHours(); return h >= 5 && h < 13 ? 'Buen día' : h >= 13 && h < 20 ? 'Buenas tardes' : 'Buenas noches' };
 
-  function mostrar(op = {}) {
-    const nuevo = op.nuevo;
-    if (bienv) document.documentElement.classList.add('mm-bienv');
+  // fuera de la portada, la página queda tapada hasta saber quién entró
+  const tapa = document.createElement('div'); tapa.id = 'mmTapa';
+  if (!pruebas && !bienv) document.body.appendChild(tapa);
+  const P = document.createElement('div'); P.id = 'mmP'; P.hidden = true;
+  document.body.appendChild(P);
+
+  /* ---------- el cartel para entrar (sólo en la portada) ---------- */
+  function cartel(destino) {
+    const dest = destino || volver();
+    const pre = dest && parteDe(dest) === 'cnc' ? 'cnc' : dest && parteDe(dest) === 'adm' ? 'administracion' : (CUENTAS[localStorage.getItem('mm_ultima')] && !CUENTAS[localStorage.getItem('mm_ultima')].oculta ? localStorage.getItem('mm_ultima') : 'administracion');
     P.innerHTML = `<form class="card" autocomplete="on" novalidate>
+      <button class="cerrar" type="button" aria-label="Cerrar">✕</button>
       <p class="hola">${saludo()}</p>
       <div class="logo">${logo()}</div><p class="lema">Carpintería a medida</p>
-      <h1>${nuevo ? 'Primera vez: creá el usuario de administración' : bienv ? 'Bienvenido al taller' : 'Entrar'}</h1>
-      ${op.motivo ? `<p class="sub">${esc(op.motivo)}</p>` : bienv && !nuevo ? '<p class="sub">Entrá con tu usuario para seguir con los trabajos.</p>' : nuevo ? '<p class="sub">Con este usuario se ve todo: presupuestos, clientes y precios. Después, en Ajustes → Usuarios, se crean los usuarios del taller.</p>' : ''}
-      <label for="mmU">Usuario</label><input id="mmU" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-      <label for="mmC">Contraseña</label><input id="mmC" name="password" type="password" autocomplete="${nuevo ? 'new-password' : 'current-password'}" required>
-      ${nuevo ? '<label for="mmR">Repetir la contraseña</label><input id="mmR" type="password" autocomplete="new-password" required>' : ''}
+      <h1>Bienvenido al taller</h1><p class="sub">Elegí la cuenta y escribí la contraseña.</p>
+      <fieldset class="cuentas"><legend>Cuenta</legend>${Object.entries(CUENTAS).filter(([, u]) => !u.oculta).map(([k, u]) =>
+        `<label class="cuenta"><input type="radio" name="cuenta" value="${k}"${k === pre ? ' checked' : ''}>${esc(u.nombre)}</label>`).join('')}</fieldset>
+      <input class="oculto" id="mmU" name="username" autocomplete="username" tabindex="-1" aria-hidden="true">
+      <label class="lc" for="mmC">Contraseña</label><input id="mmC" name="password" type="password" autocomplete="current-password" required>
       <p class="err" role="alert"></p>
-      <div class="bts"><button class="go" type="submit">${nuevo ? 'Crear y entrar' : 'Entrar'}</button>${op.cancelable ? '<button class="no" type="button">Cancelar</button>' : ''}</div>
-      ${!MM.server ? `<p class="nota">${nuevo ? 'Versión web: los usuarios quedan guardados en este navegador y valen sólo en esta computadora.' : 'Versión web: usuarios de esta computadora.'}</p>` : ''}
+      <button class="go" type="submit">Entrar</button>
+      ${!MM.server ? '<p class="nota">Versión web: los datos quedan en este navegador.</p>' : ''}
     </form>`;
-    P.hidden = false;
     [...P.querySelector('form').children].forEach((c, i) => c.style.setProperty('--i', i));
+    P.classList.remove('chau'); P.hidden = false;
     const f = P.querySelector('form'), err = P.querySelector('.err'), go = P.querySelector('.go');
-    P.querySelector('.no')?.addEventListener('click', () => { P.hidden = true; op.alCancelar?.() });
+    const cuenta = () => f.querySelector('input[name=cuenta]:checked')?.value || 'administracion';
+    const sync = () => { f.mmU.value = CUENTAS[cuenta()].nombre };
+    sync(); f.querySelectorAll('input[name=cuenta]').forEach(r => r.addEventListener('change', () => { sync(); err.textContent = ''; f.mmC.focus() }));
+    const cerrar = () => { P.hidden = true; document.removeEventListener('keydown', tecla) };
+    const tecla = e => { if (e.key === 'Escape') cerrar() };
+    document.addEventListener('keydown', tecla);
+    P.querySelector('.cerrar').addEventListener('click', cerrar);
+    P.onclick = e => { if (e.target === P) cerrar() };
     f.onsubmit = async e => {
       e.preventDefault(); err.textContent = '';
-      const u = f.mmU.value.trim(), c = f.mmC.value;
-      if (!u) return err.textContent = 'Escribí el usuario', f.mmU.focus();
-      if (nuevo && c.length < 4) return err.textContent = 'La contraseña tiene que tener al menos 4 caracteres', f.mmC.focus();
-      if (nuevo && c !== f.mmR.value) return err.textContent = 'Las dos contraseñas no coinciden', f.mmR.focus();
+      if (!f.mmC.value) return err.textContent = 'Escribí la contraseña', f.mmC.focus();
       go.disabled = true;
       try {
-        if (nuevo) await guardarUsuario({usuario: u, clave: c, rol: 'admin'}); else await login(u, c);
-        if (op.ir) history.replaceState(null, '', '#' + op.ir);   // sin hashchange: la página no la vuelve a pedir
-        if (bienv) { P.classList.add('chau'); await new Promise(r => setTimeout(r, 420)) }
-        const v = volver();
-        if (v) location.replace(v); else location.reload();
-      } catch (x) { err.textContent = x.message; go.disabled = false; f.mmC.select() }
+        const r = await login(CUENTAS[cuenta()].nombre, f.mmC.value);
+        localStorage.setItem('mm_ultima', cuenta());   // el botón elegido (la oculta nunca se recuerda)
+        P.classList.add('chau'); await espera(380);
+        // a la página pedida si es de su parte; si no, a la de su cuenta
+        location.replace(dest && puede(r.rol, parteDe(dest)) ? dest : casa(r.rol));
+      } catch (x) { err.textContent = x.message === 'Usuario o contraseña incorrectos' ? 'Contraseña incorrecta' : x.message; go.disabled = false; f.mmC.select() }
     };
-    setTimeout(() => f.mmU.focus({preventScroll: true}), bienv && !P.dataset.visto ? 2300 : 30);
-    P.dataset.visto = 1;
+    setTimeout(() => f.mmC.focus({preventScroll: true}), 60);
   }
 
   function chip() {
     const bar = document.querySelector('.mmbar'); if (!bar || !MM.usuario) return;
     const s = document.createElement('span'); s.className = 'mmuser';
-    const rol = MM.rol === 'admin' ? 'Administración' : 'Taller';
-    s.innerHTML = `<a href="#" role="button" aria-label="Usuario ${esc(MM.usuario)}" aria-expanded="false" title="${esc(MM.usuario)} · ${rol}">${esc(MM.usuario.trim().charAt(0).toUpperCase() || '·')}</a>
-      <span class="mmdrop"><span class="quien"><b>${esc(MM.usuario)}</b><small>${rol}</small></span><a href="#" data-salir="1" title="Cerrar la sesión en esta computadora">Salir</a></span>`;
+    const rol = MM.rol === 'admin' ? 'Administración' : MM.rol === 'todo' ? 'Administración y Diseño CNC' : 'Diseño CNC';
+    s.innerHTML = `<a href="#" role="button" aria-label="Cuenta ${esc(MM.usuario)}" aria-expanded="false" title="${esc(MM.usuario)}">${esc(MM.usuario.trim().charAt(0).toUpperCase() || '·')}</a>
+      <span class="mmdrop"><span class="quien"><b>${esc(MM.usuario)}</b><small>${rol}</small></span><a href="#" data-salir="1" title="Cerrar la sesión">Salir</a></span>`;
     // enlaces y no botones: Diseño CNC les pisa el clic a todos los botones de las barras <nav>
     s.querySelector('[data-salir]').addEventListener('click', e => { e.preventDefault(); salir() });
     bar.insertBefore(s, bar.querySelector('.mmcta'));
@@ -193,13 +209,34 @@ html.mm-bienv #mmP.chau{animation:mmOut .45s ease both}
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.mmbar .open').forEach(g => g.classList.remove('open')) });
 
+  /* ---------- la portada: siempre sin sesión ---------- */
+  function portada() {
+    sessionStorage.removeItem(TAB); sessionStorage.removeItem(LS_S);
+    document.documentElement.classList.add('mm-fuera');
+    const bar = document.querySelector('.mmbar');
+    if (bar && !bar.querySelector('.mmentrar')) {
+      const b = document.createElement('a'); b.className = 'mmcta mmentrar'; b.href = '#'; b.textContent = 'Iniciar sesión';
+      b.addEventListener('click', e => { e.preventDefault(); cartel() });
+      bar.appendChild(b);
+    }
+    // los accesos de la portada piden entrar y después llevan a donde iban
+    document.addEventListener('click', e => {
+      const a = e.target.closest?.('main a[href]'); if (!a || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); cartel(a.href);
+    });
+    if (volver()) setTimeout(() => { if (P.hidden) cartel() }, 2000);   // venía de otra página: a los 2 s, el cartel solo
+  }
+
   (async () => {
+    if (pruebas) { MM.usuario = ''; MM.rol = 'admin'; fin(MM); if (bienv) portada(); return }
     let e;
-    try { e = await estado() } catch (x) { e = {hay: true, usuario: null, rol: null} }
+    try { e = await estado() } catch (x) { e = {usuario: null, rol: null} }
+    if (bienv) { portada(); return }              // la portada no se resuelve: no hay sesión acá
+    if (!e.rol) return entrar();
+    if (!puede(e.rol, aqui)) return location.replace(casa(e.rol));   // cada cuenta, en su parte
     MM.usuario = e.usuario; MM.rol = e.rol;
-    if (pruebas || (e.hay && e.rol)) { P.hidden = true; chip(); fin(MM); return }
-    // sin sesión en Administración o Diseño CNC: se entra por la bienvenida de Inicio y después se vuelve acá
-    if (!bienv) { try { const u = new URL('../inicio/', SRC); u.searchParams.set('volver', location.href); return location.replace(u) } catch (x) {} }
-    mostrar({nuevo: !e.hay});                     // no se resuelve: la página sigue tapada hasta entrar (recarga)
+    if (e.rol !== 'todo') document.documentElement.classList.add(e.rol === 'admin' ? 'mm-rol-admin' : 'mm-rol-cnc');
+    document.querySelectorAll('.mmbar .mmlogo').forEach(a => { a.href = casa(e.rol) });
+    chip(); tapa.remove(); fin(MM);
   })();
 })();

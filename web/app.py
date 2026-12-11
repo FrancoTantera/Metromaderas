@@ -239,14 +239,23 @@ MM_DATA = pathlib.Path("working-files", "metromaderas").resolve()
 MM_KEYS = ("cfg", "projs", "estado", "clientes", "presus", "gastos")
 
 
-# Usuarios: la portada pide usuario y contraseña. Dos roles: "admin" ve todo; "taller" ve pedidos, placas y Diseño
-# CNC, pero no presupuestos, clientes ni precios. Mientras no haya ningún usuario, la portada pide crear el primero
-# (de administración) y entra cualquiera, como antes. El archivo clave.json de la versión anterior pasa a ser el
-# usuario "admin".
+# Cuentas: tres fijas. "Administración" (rol admin) entra sólo a Administración; "CNC" (rol taller) sólo a Diseño CNC;
+# "Franco" (rol todo) a las dos, y para los datos cuenta como administración. Es oculta: no figura en ninguna lista; se
+# entra eligiendo cualquiera de las otras dos y escribiendo su contraseña.
+# Las contraseñas no están escritas acá: sólo su huella (PBKDF2), la misma que usa la versión web en mm-login.js.
+# Las sesiones viven en memoria y la cookie dura lo que el navegador abierto: al reiniciar la app hay que volver a entrar.
 MM_PRIVADO = ("clientes", "presus", "gastos")
-MM_ROLES = ("admin", "taller")
-MM_SESIONES: dict[str, dict] = {}                     # en memoria: al reiniciar la app hay que volver a entrar
+MM_ROLES = ("admin", "taller", "todo")
+MM_SESIONES: dict[str, dict] = {}
 MM_HORAS = 12
+MM_CUENTAS = {
+    "administracion": {"nombre": "Administración", "rol": "admin", "sal": "6d6d2d61646d2d74616c6c6572",
+                       "hash": "77dd8ef27cd064289ba9e5161fcdf40beed45ea39827d54aeeb9615431c88ea3"},
+    "cnc": {"nombre": "CNC", "rol": "taller", "sal": "6d6d2d636e632d74616c6c6572",
+            "hash": "2878b27e023fac80a79b03124812c99efa088ff18df489b57f3f0a22436e1665"},
+    "franco": {"nombre": "Franco", "rol": "todo", "oculta": True, "sal": "6d6d2d6672616e636f2d74616c6c6572",
+               "hash": "94dcf82978169620e04b38c7f3afcc993a4b26578466b11e4deea414ef54fbba"},
+}
 
 
 def _mm_hash(clave: str, sal: str) -> str:
@@ -254,29 +263,18 @@ def _mm_hash(clave: str, sal: str) -> str:
 
 
 def _mm_usuarios() -> dict:
-    f = MM_DATA / "usuarios.json"
-    if f.exists():
-        return json.loads(f.read_text())
-    vieja = MM_DATA / "clave.json"
-    if vieja.exists():
-        c = json.loads(vieja.read_text())
-        return {"admin": {"nombre": "admin", "sal": c["sal"], "hash": c["hash"], "rol": "admin"}}
-    return {}
+    return MM_CUENTAS
 
 
-def _mm_guardar_usuarios(u: dict):
-    MM_DATA.mkdir(parents=True, exist_ok=True)
-    tmp = MM_DATA / "usuarios.tmp"
-    tmp.write_text(json.dumps(u, ensure_ascii=False))
-    os.replace(tmp, MM_DATA / "usuarios.json")
-    (MM_DATA / "clave.json").unlink(missing_ok=True)
+def _mm_k(usuario: str) -> str:
+    """El nombre de la cuenta sin mayúsculas ni tildes: "Administración", "administracion" y "ADMINISTRACION" son la misma."""
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", usuario.strip().lower()) if unicodedata.category(c) != "Mn")
 
 
 def _mm_sesion(request: Request) -> dict | None:
-    """Quién entró en este navegador: {usuario, rol}. Sin usuarios creados, cualquiera es administración."""
+    """Quién entró en este navegador: {usuario, rol}, o None."""
     import time
-    if not _mm_usuarios():
-        return {"usuario": "", "rol": "admin"}
     s = MM_SESIONES.get(request.cookies.get("mm_s", ""))
     if not s or s["hasta"] < time.time():
         return None
@@ -286,14 +284,17 @@ def _mm_sesion(request: Request) -> dict | None:
 
 def _mm_admin(request: Request) -> bool:
     s = _mm_sesion(request)
-    return bool(s) and s["rol"] == "admin"
+    return bool(s) and s["rol"] in ("admin", "todo")
 
 
 def _mm_entra(usuario: str, clave: str) -> str | None:
     import hmac
-    k = usuario.strip().lower()
+    bien = lambda u: hmac.compare_digest(_mm_hash(clave, u["sal"]), u["hash"])   # noqa: E731
+    k = _mm_k(usuario)
     u = _mm_usuarios().get(k)
-    return k if u and hmac.compare_digest(_mm_hash(clave, u["sal"]), u["hash"]) else None
+    if u and bien(u):
+        return k
+    return next((k for k, u in _mm_usuarios().items() if u.get("oculta") and bien(u)), None)   # la cuenta oculta
 
 
 def _mm_cookie(k: str, cuerpo: dict) -> Response:
@@ -301,7 +302,7 @@ def _mm_cookie(k: str, cuerpo: dict) -> Response:
     tok = base64.urlsafe_b64encode(os.urandom(24)).decode()
     MM_SESIONES[tok] = {"clave": k, "hasta": time.time() + MM_HORAS * 3600}
     r = Response(json.dumps(cuerpo), media_type="application/json")
-    r.set_cookie("mm_s", tok, httponly=True, samesite="strict", max_age=MM_HORAS * 3600)
+    r.set_cookie("mm_s", tok, httponly=True, samesite="strict")     # sin max_age: se va al cerrar el navegador
     return r
 
 
@@ -330,7 +331,7 @@ def mm_acceso(request: Request):
     s = _mm_sesion(request)
     hay = bool(_mm_usuarios())
     return {"usuarios": hay, "usuario": s["usuario"] if s else None, "rol": s["rol"] if s else None,
-            "clave": hay, "admin": bool(s) and s["rol"] == "admin"}
+            "clave": hay, "admin": bool(s) and s["rol"] in ("admin", "todo"), "cuentas": [u["nombre"] for u in _mm_usuarios().values() if not u.get("oculta")]}
 
 
 @app.post("/api/mm/entrar")
@@ -356,59 +357,13 @@ def mm_salir(request: Request):
 def mm_usuarios(request: Request):
     if not _mm_admin(request):
         raise HTTPException(403, "Sólo administración")
-    return [{"usuario": u["nombre"], "rol": u["rol"]} for u in _mm_usuarios().values()]
+    return [{"usuario": u["nombre"], "rol": u["rol"]} for u in _mm_usuarios().values() if not u.get("oculta")]
 
 
 @app.post("/api/mm/usuarios")
-async def mm_usuario_guardar(request: Request):
-    """Crear un usuario o cambiarle la contraseña o el rol (clave vacía = la deja). El primero lo crea cualquiera y es
-    de administración; después, sólo administración."""
-    b = await request.json()
-    todos = _mm_usuarios()
-    primero = not todos
-    yo = MM_SESIONES.get(request.cookies.get("mm_s", ""), {}).get("clave")
-    if not primero and not _mm_admin(request):
-        raise HTTPException(403, "Sólo administración")
-    nombre = str(b.get("usuario", "")).strip()
-    k, clave, rol = nombre.lower(), str(b.get("clave", "")), "admin" if primero else str(b.get("rol", "taller"))
-    if not nombre or len(nombre) > 40:
-        raise HTTPException(400, "Falta el nombre de usuario")
-    if rol not in MM_ROLES:
-        raise HTTPException(400, "Rol desconocido")
-    if (k not in todos or clave) and len(clave) < 4:
-        raise HTTPException(400, "La contraseña tiene que tener al menos 4 caracteres")
-    u = todos.get(k, {"nombre": nombre})
-    if clave:
-        u["sal"] = os.urandom(16).hex()
-        u["hash"] = _mm_hash(clave, u["sal"])
-    u["rol"] = rol
-    todos[k] = u
-    if not any(x["rol"] == "admin" for x in todos.values()):
-        raise HTTPException(400, "Tiene que quedar al menos un usuario de administración")
-    _mm_guardar_usuarios(todos)
-    if clave:                                           # a ese usuario se le cierran las sesiones abiertas
-        for t in [t for t, s in MM_SESIONES.items() if s["clave"] == k]:
-            del MM_SESIONES[t]
-    if primero or (clave and k == yo):
-        return _mm_cookie(k, {"ok": True, "usuario": nombre, "rol": rol})   # quien crea el primero, o se cambia la suya, queda adentro
-    return {"ok": True}
-
-
 @app.delete("/api/mm/usuarios/{nombre}")
-def mm_usuario_borrar(nombre: str, request: Request):
-    if not _mm_admin(request):
-        raise HTTPException(403, "Sólo administración")
-    todos = _mm_usuarios()
-    k = nombre.strip().lower()
-    if k not in todos:
-        raise HTTPException(404, "No existe ese usuario")
-    del todos[k]
-    if not any(x["rol"] == "admin" for x in todos.values()):
-        raise HTTPException(400, "Tiene que quedar al menos un usuario de administración")
-    _mm_guardar_usuarios(todos)
-    for t in [t for t, s in MM_SESIONES.items() if s["clave"] == k]:
-        del MM_SESIONES[t]
-    return {"ok": True}
+def mm_usuario_fijo(request: Request):
+    raise HTTPException(400, "Las cuentas son fijas: Administración y CNC")
 
 
 @app.get("/api/mm/{key}")
@@ -418,7 +373,7 @@ def mm_get(key: str, request: Request):
     ses = _mm_sesion(request)
     if not ses:
         raise HTTPException(401, "Hay que entrar con usuario y contraseña")
-    admin = ses["rol"] == "admin"
+    admin = ses["rol"] in ("admin", "todo")
     if key in MM_PRIVADO and not admin:
         raise HTTPException(403, "Sólo administración")
     data = _mm_leer(key)
@@ -434,7 +389,7 @@ async def mm_put(key: str, request: Request):
     ses = _mm_sesion(request)
     if not ses:
         raise HTTPException(401, "Hay que entrar con usuario y contraseña")
-    admin = ses["rol"] == "admin"
+    admin = ses["rol"] in ("admin", "todo")
     if key in MM_PRIVADO and not admin:
         raise HTTPException(403, "Sólo administración")
     data = json.loads(await request.body())

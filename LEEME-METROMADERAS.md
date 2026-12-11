@@ -5,9 +5,9 @@ versión 0.4.2, con lo del taller agregado encima.
 
 ## Las pantallas
 
-- **Inicio** (`http://localhost:8000/inicio`, la que abre el arrancador): accesos a cada sección, trabajos
-  recientes y lo que falta cobrar. Arriba, en todas las pantallas, el header con Inicio, Administración (el «+»
-  abre sus secciones), Diseño CNC, el usuario y «Trabajo nuevo».
+- **Inicio** (`http://localhost:8000/inicio`, la que abre el arrancador): la portada, con el titular, la
+  madera animada e «Iniciar sesión». Adentro, el header muestra sólo la parte de la cuenta (Administración,
+  con el «+» que abre sus secciones y «Trabajo nuevo», o Diseño CNC) y el cuadrado de la cuenta con «Salir».
 
 - **Administración** (`http://localhost:8000/admin`): pedido y piezas, placas a comprar, presupuesto,
   **Cartera** de clientes y ajustes (placas, laca, herrajes, textos del presupuesto).
@@ -40,16 +40,14 @@ versión 0.4.2, con lo del taller agregado encima.
     placa y de laca lleva consumidos. Se exporta a planilla (CSV para Excel) y a copia de seguridad.
   - Todo se guarda en esta PC, en `working-files\metromaderas`. Conviene copiar esa carpeta (o bajar
     la copia de seguridad) cada tanto.
-  - **Usuarios** (portada de entrada): la app abre con una portada que pide usuario y contraseña, tanto
-    en Administración como en Diseño CNC. La primera vez pide crear el usuario de administración; los
-    demás se crean en Ajustes → Usuarios. Hay dos roles: **Administración** (ve todo) y **Taller** (ve
-    Pedido, Placas, Ajustes sin precios y Diseño CNC; Presupuesto 🔒 y Cartera 🔒 piden entrar con un
-    usuario de administración). La sesión dura 12 horas o hasta «Salir», arriba a la derecha.
-    En la PC del taller los usuarios valen para todas las computadoras que entran a ella. Si se olvidan
-    todas las contraseñas, se borra `working-files\metromaderas\usuarios.json` y la app pide crear uno nuevo.
-  - En la **versión web** los usuarios se guardan en cada navegador: en cada computadora hay que crearlos
-    de nuevo, y es más débil (frena al que no tiene usuario, no a alguien que sepa usar las herramientas
-    del navegador).
+  - **Cuentas**: la app abre en la portada (Inicio), siempre sin sesión: el titular, la madera con la
+    fresa y «Iniciar sesión» arriba a la derecha. Hay dos cuentas fijas: **Administración** entra sólo a
+    Administración (pedido, placas, presupuesto, cartera, resumen y ajustes) y **CNC** sólo a Diseño CNC.
+    Las contraseñas no están escritas en la app (sólo su huella cifrada). La sesión es de la pestaña:
+    abrir la app de nuevo, o una pestaña nueva, pide entrar otra vez; «Salir» está arriba a la derecha.
+    Administración o Diseño CNC sin sesión mandan a la portada y, al entrar, vuelven a donde iban.
+  - En la **versión web** la contraseña la controla el navegador: frena al que no la sabe, no a alguien
+    que sepa usar las herramientas del navegador.
   - **Varias PCs**: `Iniciar Lamina Metromaderas (Windows).bat` atiende sólo a la PC donde se abre. Para
     que entren las demás PCs del taller, abrí en la PC principal
     `Iniciar Lamina Metromaderas - red del taller (Windows).bat`: muestra la dirección
