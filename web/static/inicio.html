@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="../static/mm.css">
 <style>
 /* Inicio de Metromaderas: noche de taller. Negro, el resplandor naranja de la marca y, en vez de líneas de luz,
-   cintas de madera curvada (multilaminado) que una fresa va recorriendo y ranurando. */
+   cintas de madera curvada (multilaminado) que una fresa va recorriendo y despide viruta. */
 :root{--bg:#0d0c0b;--or:#ff931e;--ink:#f4f1ec;--muted:#a69f97;--line:rgb(255 255 255/.08)}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -114,12 +114,10 @@ footer{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:26px 3
       el('path', {d: d(R), stroke: '#fff', 'stroke-width': ancho, fill: 'none', filter: 'url(#veta)', opacity: .55}, gc);
       el('path', {d: d(R + ancho / 2 + 1), stroke: '#000', 'stroke-opacity': .45, 'stroke-width': 2, fill: 'none'}, gc);
       const guia = el('path', {d: d(R, Math.PI * 1.5), fill: 'none', stroke: 'none'}, gc);
-      if (i !== 1) return;                                     // la fresa ranura la cinta del medio
-      const borde = el('path', {d: d(R, Math.PI * 1.5), fill: 'none', stroke: '#ffe2b8', 'stroke-width': ancho * .36 + 4, 'stroke-linecap': 'round', opacity: .35}, gc);
-      const ranura = el('path', {d: d(R, Math.PI * 1.5), fill: 'none', stroke: '#1e1108', 'stroke-width': ancho * .36, 'stroke-linecap': 'round', opacity: .95}, gc);
+      if (i !== 1) return;                                     // la fresa recorre la cinta del medio
       const L = guia.getTotalLength(); let u0 = 0;                // la fresa entra donde la cinta ya se ve (pasando el título)
       while (u0 < .9 && guia.getPointAtLength(L * u0).x < W * (W < 900 ? .3 : .55)) u0 += .01;
-      cintas.push({guia, ranura, borde, L, u0, ancho, vel: .075, fase: 0});
+      cintas.push({guia, L, u0, ancho, vel: .075, fase: 0});
     });
     // la fresa: vista desde arriba, dos filos; recorre la cinta del medio
     const fr = el('g', {id: 'fresa'});
@@ -127,6 +125,9 @@ footer{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:26px 3
     el('circle', {r: 27, fill: 'none', stroke: '#ffb35c', 'stroke-opacity': .35, 'stroke-width': 1.5, 'stroke-dasharray': '3 5'}, fr);
     const gira = el('g', {}, fr);
     el('circle', {r: 21, fill: 'url(#acero)', stroke: '#26292c', 'stroke-width': 2}, gira);
+    // estela de los filos: el giro rápido se ve como un barrido
+    el('path', {d: 'M0 -17A17 17 0 0 1 16.2 5.2M0 17A17 17 0 0 1 -16.2 -5.2', stroke: '#26292c', 'stroke-opacity': .32, 'stroke-width': 6, fill: 'none', 'stroke-linecap': 'round'}, gira);
+    el('path', {d: 'M0 -12A12 12 0 0 1 11.4 3.7M0 12A12 12 0 0 1 -11.4 -3.7', stroke: '#fff', 'stroke-opacity': .18, 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round'}, gira);
     el('path', {d: 'M0 0C8 -4 14 -12 13 -21M0 0C-8 4 -14 12 -13 21', stroke: '#26292c', 'stroke-width': 3.2, fill: 'none', 'stroke-linecap': 'round'}, gira);
     el('path', {d: 'M2 -4C9 -8 12 -13 11.5 -19M-2 4C-9 8 -12 13 -11.5 19', stroke: '#fff', 'stroke-opacity': .55, 'stroke-width': 1.2, fill: 'none'}, gira);
     el('circle', {r: 4, fill: '#26292c'}, gira);
@@ -139,23 +140,32 @@ footer{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:26px 3
     cintas.forEach((c, i) => {
       const t = quieto ? .7 : ((s * c.vel + c.fase) % 1.15);
       const u = c.u0 + (1 - c.u0) * Math.min(t, 1), fuera = Math.max(0, (t - 1) / .15), entra = Math.min(1, t / .06);
-      const da = `0 ${c.L * c.u0} ${c.L * (u - c.u0)} ${c.L * 2}`;
-      c.ranura.setAttribute('stroke-dasharray', da); c.borde.setAttribute('stroke-dasharray', da);
-      c.ranura.setAttribute('opacity', .95 * (1 - fuera)); c.borde.setAttribute('opacity', .35 * (1 - fuera));
       if (true) {
         const p = c.guia.getPointAtLength(c.L * u), F = cintas.fresa;
         F.fr.setAttribute('transform', `translate(${p.x} ${p.y})`); F.fr.setAttribute('opacity', Math.min(entra, 1 - fuera));
-        F.gira.setAttribute('transform', `rotate(${(s * 1440) % 360})`);
-        if (!quieto && t < 1 && t > .03 && Math.random() < .55) {           // viruta que salta
-          const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 60;
-          virutas.push({x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, t: 0, e: el('circle', {r: 1 + Math.random() * 2, fill: Math.random() < .5 ? '#e8c18f' : '#c48a52'}, cintas.viruta)});
+        F.gira.setAttribute('transform', `rotate(${(s * 2580) % 360})`);   // ~7 vueltas por segundo
+        if (!quieto && t < 1 && t > .03) {                                   // viruta que sale despedida
+          const q = c.guia.getPointAtLength(Math.max(0, c.L * u - 4)), avance = Math.atan2(p.y - q.y, p.x - q.x);
+          for (let n = Math.random() < .6 ? 2 : 1; n--;) {
+            const lado = Math.random() < .5 ? 1 : -1, a = avance + lado * (Math.PI / 2 + Math.random() * .9) + (Math.random() - .5) * .5;
+            const v = 70 + Math.random() * 150, rulo = Math.random() < .55, tam = .8 + Math.random() * 1.6;
+            const e = rulo ? el('path', {d: `M${-4 * tam} 0Q0 ${-4 * tam} ${4 * tam} 0`, stroke: ['#f1cf9c', '#dcae73', '#c48a52'][Math.floor(Math.random() * 3)], 'stroke-width': 1.1 * tam, fill: 'none', 'stroke-linecap': 'round'}, cintas.viruta)
+                           : el('circle', {r: .7 + Math.random() * 1.3, fill: Math.random() < .5 ? '#e8c18f' : '#b37a45'}, cintas.viruta);
+            virutas.push({x: p.x + Math.cos(a) * 14, y: p.y + Math.sin(a) * 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 25, t: 0, vida: .7 + Math.random() * .7, rot: Math.random() * 360, vr: (Math.random() - .5) * 1400, e});
+          }
+          if (Math.random() < .35) {                                             // polvillo
+            const a = Math.random() * Math.PI * 2;
+            virutas.push({x: p.x, y: p.y, vx: Math.cos(a) * 25, vy: Math.sin(a) * 25 - 10, t: 0, vida: 1.1, rot: 0, vr: 0, polvo: 1, e: el('circle', {r: 6 + Math.random() * 6, fill: '#e8c18f', opacity: .12}, cintas.viruta)});
+          }
         }
       }
     });
     for (let k = virutas.length - 1; k >= 0; k--) {
-      const v = virutas[k]; v.t += 1 / 60; v.x += v.vx / 60; v.y += v.vy / 60; v.vy += 120 / 60;
-      v.e.setAttribute('cx', v.x); v.e.setAttribute('cy', v.y); v.e.setAttribute('opacity', Math.max(0, 1 - v.t / .9));
-      if (v.t > .9) { v.e.remove(); virutas.splice(k, 1) }
+      const v = virutas[k]; v.t += 1 / 60; v.x += v.vx / 60; v.y += v.vy / 60; v.vx *= .975; v.vy = v.vy * .975 + 260 / 60; v.rot += v.vr / 60;
+      const vivo = Math.max(0, 1 - v.t / v.vida);
+      v.e.setAttribute('transform', `translate(${v.x} ${v.y}) rotate(${v.rot})${v.polvo ? ` scale(${1 + v.t * 2})` : ''}`);
+      v.e.setAttribute('opacity', v.polvo ? .12 * vivo : Math.min(1, vivo * 1.6));
+      if (v.t > v.vida) { v.e.remove(); virutas.splice(k, 1) }
     }
     if (!quieto) requestAnimationFrame(cuadro);
   }
