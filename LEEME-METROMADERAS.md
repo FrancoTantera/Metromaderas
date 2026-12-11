@@ -13,6 +13,10 @@ versión 0.4.2, con lo del taller agregado encima.
   - *Mesa del router* (Ajustes → Placas y precios): con la medida cargada, una placa más grande que la mesa
     sale en rojo en Pedido, Placas y Ajustes.
   - *Clientes*: en cada presupuesto se anota cuánto **abonaron** y se ve cuánto falta cobrar.
+  - *Precio de la placa* (Presupuesto → «Placa: se cobra»): por defecto **hasta el corte**: un corte recto
+    pasando la última pieza; el retazo rectangular que queda del otro lado no se cobra (si es más chico que el
+    «retazo mínimo», se cobra la placa entera). Las piezas se acomodan juntas hacia un lado para que el retazo
+    salga grande. También se puede cobrar solo los m² de las piezas o las placas enteras.
   - *Presupuesto para el cliente*: los ítems se traen del cálculo, se cargan a mano o se escriben de
     corrido. **Corregir ortografía** los arregla (usa LanguageTool por internet) y **Exportar PDF**
     los pone en la plantilla de Metromaderas (en la ventana de impresión: *Guardar como PDF*).
