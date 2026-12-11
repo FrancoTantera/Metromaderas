@@ -46,7 +46,7 @@ def test_roles_y_sesiones(mm):
     assert admin.post("/api/mm/usuarios", json={"usuario": "Juan", "clave": "taller1", "rol": "taller"}).status_code == 200
 
     nadie = cliente()
-    for k in ("cfg", "projs", "presus", "clientes"):
+    for k in ("cfg", "projs", "presus", "clientes", "gastos"):
         assert nadie.get(f"/api/mm/{k}").status_code == 401, k
     assert nadie.post("/api/mm/usuarios", json={"usuario": "yo", "clave": "1234", "rol": "admin"}).status_code == 403
     assert nadie.post("/api/mm/entrar", json={"usuario": "juan", "clave": "mal"}).status_code == 403
@@ -56,6 +56,7 @@ def test_roles_y_sesiones(mm):
     assert r.status_code == 200 and r.json()["rol"] == "taller"
     assert taller.get("/api/mm/presus").status_code == 403
     assert taller.get("/api/mm/clientes").status_code == 403
+    assert taller.get("/api/mm/gastos").status_code == 403                # los gastos tampoco
     assert taller.get("/api/mm/usuarios").status_code == 403
     assert taller.get("/api/mm/projs").json()["j1"]["doc"] is None      # el trabajo sí, su presupuesto no
     taller.put("/api/mm/projs", json={"j1": {"nombre": "Bajo mesada 2", "doc": None}})

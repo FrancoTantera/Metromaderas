@@ -236,14 +236,14 @@ def admin():
 # Metromaderas: lo que guarda Administración (ajustes, trabajos, clientes, presupuestos) queda en la PC del taller, en
 # working-files/metromaderas/, para que no dependa del navegador y lo vean todas las PCs que abren esta dirección.
 MM_DATA = pathlib.Path("working-files", "metromaderas").resolve()
-MM_KEYS = ("cfg", "projs", "estado", "clientes", "presus")
+MM_KEYS = ("cfg", "projs", "estado", "clientes", "presus", "gastos")
 
 
 # Usuarios: la portada pide usuario y contraseña. Dos roles: "admin" ve todo; "taller" ve pedidos, placas y Diseño
 # CNC, pero no presupuestos, clientes ni precios. Mientras no haya ningún usuario, la portada pide crear el primero
 # (de administración) y entra cualquiera, como antes. El archivo clave.json de la versión anterior pasa a ser el
 # usuario "admin".
-MM_PRIVADO = ("clientes", "presus")
+MM_PRIVADO = ("clientes", "presus", "gastos")
 MM_ROLES = ("admin", "taller")
 MM_SESIONES: dict[str, dict] = {}                     # en memoria: al reiniciar la app hay que volver a entrar
 MM_HORAS = 12
@@ -451,7 +451,7 @@ async def mm_put(key: str, request: Request):
 # Tres PCs guardan a la vez: trabajos, clientes y presupuestos se mezclan uno por uno y de cada uno queda el más nuevo
 # (por su hora: fecha, mod o guardado), así una PC con la lista vieja no pisa lo que cargó otra. Lo borrado se anota
 # en <clave>_borrados.json para que una PC que todavía lo tiene no lo vuelva a subir.
-MM_LISTAS = ("projs", "presus", "clientes")
+MM_LISTAS = ("projs", "presus", "clientes", "gastos")
 
 
 def _mm_num(v) -> float:

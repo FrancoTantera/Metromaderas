@@ -20,6 +20,13 @@ versión 0.4.2, con lo del taller agregado encima.
     (se elige en la ficha del cliente o en Presupuesto → «Tipo de cliente»). Arriba, lo aprobado, lo abonado
     y lo que falta cobrar, separado entre particulares y estudios; se filtra por tipo y «Solo con saldo
     pendiente». En cada presupuesto se anota cuánto **abonaron**. Planillas y copias están en «Más».
+  - *Resumen* (pestaña 5, sólo administración): filtro **semanal, mensual, anual o todo**, con ‹ › para ir a
+    períodos anteriores. Arriba: vendido, cobrado (ingresos), gastos (egresos), resultado, ticket promedio y % de
+    presupuestos aprobados. Tortas interactivas (pasar el mouse muestra el valor; tocar la leyenda saca o vuelve
+    a poner una porción): ingresos y egresos, egresos por rubro, ventas por tipo de cliente, cobranza de lo
+    vendido, presupuestos aprobados/enviados/rechazados y cómo se reparte cada venta (placas, mecanizado, laca,
+    extras, ganancia, IVA). Los **gastos** se cargan ahí mismo (fecha, rubro, detalle, monto). Lo cobrado cuenta
+    el día en que se anota el abonado en la Cartera; lo abonado antes de esta versión, el día del presupuesto.
   - *Precio de la placa* (Presupuesto → «Placa: se cobra»): por defecto **hasta el corte**: un corte recto
     pasando la última pieza; el retazo rectangular que queda del otro lado no se cobra (si es más chico que el
     «retazo mínimo», se cobra la placa entera). Las piezas se acomodan juntas hacia un lado para que el retazo
