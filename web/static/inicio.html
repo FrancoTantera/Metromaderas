@@ -50,7 +50,7 @@ h1{font:900 clamp(42px,6.4vw,96px)/.96 "Nunito Sans",system-ui,sans-serif;letter
 .lista .vacio{color:var(--muted);padding:14px 0}
 footer{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:26px 32px 40px;color:#6f6964;font:400 13px Jost,system-ui,sans-serif;display:flex;justify-content:space-between;border-top:1px solid var(--line)}
 @media (max-width:900px){main{padding-top:190px}.secs{grid-template-columns:repeat(2,minmax(0,1fr))}.recientes{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:reduce){.fondo::before{animation:none}}
+
 </style>
 </head>
 <body>
@@ -80,7 +80,7 @@ footer{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:26px 3
 (() => {
   const NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('cintas');
   const el = (n, a, p = svg) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e };
-  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const quieto = false;   // la fresa gira siempre (Windows con «efectos de animación» apagados pedía movimiento reducido y la dejaba quieta)
   let W, H, C, cintas = [];
   // multilaminado visto de canto: capas claras y oscuras alternadas
   const CAPAS = ['#f0d3a8', '#b98454', '#e4c194', '#8f5f35', '#eccb9d', '#a8723f', '#e7c697', '#7d5230', '#f2d7ae'];
