@@ -231,7 +231,7 @@ const DEF_CFG={
   {marca:'Häfele',nombre:'Confirmat 7 × 50',uso:'Unión de cuerpo',medidas:'Cara Ø7 pasante (avellanada), canto Ø5 × 45'},
   {marca:'Häfele',nombre:'Soporte de estante Ø5',uso:'Estantes',medidas:'Agujeros Ø5 × 12 cada 32 mm, línea a 37 mm del frente'},
   {marca:'Genifix',nombre:'Genifix (perno Ø6)',uso:'Unión de cuerpo',medidas:'Cajeado de cara: 3 × Ø15,3 a 3 / 14,5 / 26 mm del canto, 10,7 de hondo; perno a 5 mm de la cara, entra 11 mm en la otra placa en un agujero Ø5 × 12'}],
- cnc:{moneda:'$',costoHora:45000,mesaX:0,mesaY:0,cambio:0.5,ganancia:30,iva:0,sep:12,margen:10,zSeg:15,zRef:'material',sobrepaso:0.5,sentido:'ascendente',
+ cnc:{moneda:'$',costoHora:45000,mesaX:0,mesaY:0,cobroPlaca:'usado',cambio:0.5,ganancia:30,iva:0,sep:12,margen:10,zSeg:15,zRef:'material',sobrepaso:0.5,sentido:'ascendente',
   herrPerfil:2,herrCajeado:1,herrRanura:1,puentes:{on:true,cant:2,ancho:8,alto:2.5},
   header:'(Proyecto: [PROY])\n(Placa [N]: [MAT])\nG21\nG90 G17 G40 G80\nG0 Z[ZS]',
   toolchange:'M05\nT[T] M06\nS[S] M03\nG0 Z[ZS]',
@@ -381,8 +381,10 @@ function laca(){const rows=[],by={};for(const p of proj.piezas){const f=finById(
 function compute(){const N=nest(),progs=[];
  for(const g of N.groups)g.sheets.forEach((S,k)=>{S.prog=sheetProgram(S,g.mat,k+1);progs.push({g,S,k,key:g.mat.id+'-'+(k+1)})});
  const L=laca(),c=cfg.cnc,min=progs.reduce((a,p)=>a+p.S.prog.min,0);
- const placas=N.groups.map(g=>({g,cant:g.sheets.length,costo:g.sheets.length*n(g.mat.precio)}));
- const lines=[...placas.map(p=>({d:`${p.g.mat.nombre}: ${p.cant} placa${p.cant>1?'s':''} ${p.g.mat.largo}×${p.g.mat.ancho}`,v:p.costo})),
+ const entera=c.cobroPlaca==='entera';
+ const placas=N.groups.map(g=>{const usado=g.sheets.reduce((a,S)=>a+S.used,0),m2=usado*g.mat.largo*g.mat.ancho/1e6;
+  return{g,cant:g.sheets.length,usado,m2,costoEntera:g.sheets.length*n(g.mat.precio),costo:(entera?g.sheets.length:usado)*n(g.mat.precio)}});
+ const lines=[...placas.map(p=>({d:entera?`${p.g.mat.nombre}: ${p.cant} placa${p.cant>1?'s':''} ${p.g.mat.largo}×${p.g.mat.ancho}`:`${p.g.mat.nombre}: ${num(p.m2)} m² usados (${num(p.usado*100,0)} % de placa)`,cli:p.g.mat.nombre,v:p.costo})),
   {d:`Mecanizado CNC: ${fmtMin(min)} a ${money(c.costoHora)}/h`,cli:'Mecanizado CNC',v:min/60*n(c.costoHora)},
   ...L.fins.map(o=>({d:`Laqueado ${o.f.nombre}: ${num(o.m2)} m²`,v:o.cMat+o.cCab})),
   ...proj.extras.map(e=>({d:e.desc||'Extra',v:n(e.monto)}))];
@@ -435,7 +437,7 @@ function rPlacas(){const tp=!!rPlacas.tp;let h=`<div class="row" style="margin:0
  if(R.N.orphan.length)h+=`<div class="warn">Piezas con un material que ya no existe: ${esc(R.N.orphan.join(', '))}.</div>`;
  for(const g of R.N.groups){const i=cfg.materials.indexOf(g.mat),u=g.sheets.reduce((a,S)=>a+S.used,0)/Math.max(1,g.sheets.length);
   if(!mesaOk(g.mat))h+=`<div class="err">⚠ ${mesaMsg(g.mat)}</div>`;
-  h+=`<div class="matbar"><h3>${esc(g.mat.nombre)}: ${g.sheets.length} placa${g.sheets.length>1?'s':''}</h3><label>Medida ${inp(`materials|${i}|largo`,g.mat.largo,1,'','Largo')} × ${inp(`materials|${i}|ancho`,g.mat.ancho,1,'','Ancho')}</label><span class="tag">${num(u*100,0)} % aprovechado</span><span class="tag priv">${money(g.sheets.length*n(g.mat.precio))}</span></div>`;
+  h+=`<div class="matbar"><h3>${esc(g.mat.nombre)}: ${g.sheets.length} placa${g.sheets.length>1?'s':''}</h3><label>Medida ${inp(`materials|${i}|largo`,g.mat.largo,1,'','Largo')} × ${inp(`materials|${i}|ancho`,g.mat.ancho,1,'','Ancho')}</label><span class="tag">${num(u*100,0)} % aprovechado</span><span class="tag priv">${(()=>{const P=R.placas.find(x=>x.g===g);return cfg.cnc.cobroPlaca==='entera'?`Se cobra ${money(P.costo)}`:`Se cobra ${money(P.costo)} (lo usado) · placas enteras ${money(P.costoEntera)}`})()}</span></div>`;
   if(g.fail.length)h+=`<div class="warn">No entran en la placa: ${esc(g.fail.join(', '))}. Agrandá la medida de la placa o revisá la pieza.</div>`;
   h+=`<div class="sheets">${g.sheets.map((S,k)=>{const key=g.mat.id+'-'+(k+1);return`<div class="sc"><header><b>Placa ${k+1}</b><span>${S.placed.length} piezas · ${num(S.used*100,0)} % · ${fmtMin(S.prog.min)}</span></header>${sheetSvg(S,g.mat,tp)}</div>`}).join('')}</div>`}
  $('#placas').innerHTML=R.N.groups.length?h:'<p class="empty">Cuando haya piezas, acá ves cómo entran en las placas y descargás el corte.</p>'}
@@ -448,7 +450,7 @@ function clientText(){const k=1+n(cfg.cnc.ganancia)/100,ls=R.lines.filter(l=>l.v
 function rPres(){const c=cfg.cnc;$('#pres').innerHTML=`<div class="panel"><h2>${esc(proj.nombre)}${proj.cliente?' · '+esc(proj.cliente):''}</h2><p class="sub">Precio final para el cliente</p><div class="big">${money(R.total)}</div>
  <div class="scroll"><table><tbody>${R.lines.map(l=>`<tr><td>${esc(l.d)}</td><td class="num">${money(l.v)}</td></tr>`).join('')}
  <tr class="tot"><td>Costo</td><td class="num">${money(R.sub)}</td></tr><tr><td>Ganancia ${num(c.ganancia)} %</td><td class="num">${money(R.gan)}</td></tr>${n(c.iva)?`<tr><td>IVA ${num(c.iva)} %</td><td class="num">${money(R.iva)}</td></tr>`:''}<tr class="tot g"><td>Total</td><td class="num">${money(R.total)}</td></tr></tbody></table></div>
- <div class="set" style="margin-top:16px"><label>Ganancia %${inp('cnc|ganancia',c.ganancia,1)}</label><label>IVA %${inp('cnc|iva',c.iva,1)}</label></div>
+ <div class="set" style="margin-top:16px"><label>Placa: se cobra${sel('cnc|cobroPlaca',c.cobroPlaca,[['usado','Lo que se usa'],['entera','Las placas enteras']])}</label><label>Ganancia %${inp('cnc|ganancia',c.ganancia,1)}</label><label>IVA %${inp('cnc|iva',c.iva,1)}</label></div>
  <p class="hint">Los extras (herrajes, flete, colocación…) se cargan en Pedido.</p><details class="code"><summary>Ver detalle de laca</summary>${lacaHtml()}</details></div>${docPanel()}`;
  rDocPrev()}
 function rAjustes(){const c=cfg.cnc,f=(k,l,o)=>`<label>${l}${o?sel('cnc|'+k,c[k],o[0],o[1]):inp('cnc|'+k,c[k],1)}</label>`,fr=[toolOpts(t=>t.tipo!=='broca'),1];
