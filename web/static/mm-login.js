@@ -98,11 +98,7 @@
 #mmP .err{color:#ffb4a0;min-height:1.3em;font-size:14px;margin:10px 0 0}
 #mmP .bts{display:flex;gap:10px;margin-top:14px}#mmP button{flex:1;font:600 16px Jost,Inter,system-ui,sans-serif;padding:11px;border-radius:9px;border:0;cursor:pointer}
 #mmP button.go{background:#ff931e;color:#231a10}#mmP button.go:disabled{opacity:.6;cursor:wait}#mmP button.no{background:#4b4b4b;color:#f0f0f0}
-#mmP .nota{font-size:12px;color:#9a9a9a;margin:18px 0 0;line-height:1.45;text-align:center}
-.mmbar .mmuser{margin-left:auto;display:flex;align-items:center;gap:10px;color:#f0f0f0;font-size:14px}
-.mmbar .mmuser b{font-weight:600}.mmbar .mmuser small{color:#d6d6d6;font-size:12px}
-.mmbar .mmuser a{text-decoration:none;font:500 13px Jost,Inter,system-ui,sans-serif;background:rgb(0 0 0/.2);color:#fff;border:1px solid rgb(255 255 255/.25);border-radius:7px;padding:5px 11px;cursor:pointer}
-.mmbar .mmuser a:hover{background:rgb(0 0 0/.35)}`;
+#mmP .nota{font-size:12px;color:#9a9a9a;margin:18px 0 0;line-height:1.45;text-align:center}`;
   document.head.appendChild(css);
   const P = document.createElement('div');
   P.id = 'mmP'; P.hidden = pruebas;
@@ -145,11 +141,21 @@
   function chip() {
     const bar = document.querySelector('.mmbar'); if (!bar || !MM.usuario) return;
     const s = document.createElement('span'); s.className = 'mmuser';
-    s.innerHTML = `<span>👤 <b>${esc(MM.usuario)}</b> <small>${MM.rol === 'admin' ? 'administración' : 'taller'}</small></span><a href="#" role="button" title="Cerrar la sesión en esta computadora">Salir</a>`;
-    // un enlace y no un botón: Diseño CNC les pisa el clic a todos los botones de las barras <nav>
-    s.querySelector('a').addEventListener('click', e => { e.preventDefault(); salir() });
-    bar.appendChild(s);
+    const rol = MM.rol === 'admin' ? 'Administración' : 'Taller';
+    s.innerHTML = `<a href="#" role="button" aria-label="Usuario ${esc(MM.usuario)}" aria-expanded="false" title="${esc(MM.usuario)} · ${rol}">${esc(MM.usuario.trim().charAt(0).toUpperCase() || '·')}</a>
+      <span class="mmdrop"><span class="quien"><b>${esc(MM.usuario)}</b><small>${rol}</small></span><a href="#" data-salir="1" title="Cerrar la sesión en esta computadora">Salir</a></span>`;
+    // enlaces y no botones: Diseño CNC les pisa el clic a todos los botones de las barras <nav>
+    s.querySelector('[data-salir]').addEventListener('click', e => { e.preventDefault(); salir() });
+    bar.insertBefore(s, bar.querySelector('.mmcta'));
   }
+
+  // los menús del header: el «+» de Administración y el del usuario se abren y cierran al tocarlos
+  document.addEventListener('click', e => {
+    const t = e.target.closest?.('.mmbar .mmplus, .mmbar .mmuser > a');
+    document.querySelectorAll('.mmbar .open').forEach(g => { if (!t || !g.contains(t)) { g.classList.remove('open'); g.querySelector('[aria-expanded]')?.setAttribute('aria-expanded', 'false') } });
+    if (t) { e.preventDefault(); const g = t.parentElement, on = g.classList.toggle('open'); t.setAttribute('aria-expanded', String(on)) }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.mmbar .open').forEach(g => g.classList.remove('open')) });
 
   (async () => {
     let e;

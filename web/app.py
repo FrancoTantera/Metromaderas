@@ -219,6 +219,13 @@ def index():
     return FileResponse(HERE / "static" / "index.html")
 
 
+@app.get("/inicio")
+@app.get("/inicio/")
+def inicio():
+    """Metromaderas: la pantalla de inicio (accesos, trabajos recientes y lo que falta cobrar)."""
+    return FileResponse(HERE / "static" / "inicio.html")
+
+
 @app.get("/admin")
 @app.get("/admin/")
 def admin():
@@ -1151,5 +1158,5 @@ def main():
     ap.add_argument("--red", action="store_true", help="Metromaderas: atender también a las otras PCs de la red del taller")
     a = ap.parse_args()
     port = a.port
-    threading.Timer(1, webbrowser.open, [f"http://localhost:{port}"]).start()
+    threading.Timer(1, webbrowser.open, [f"http://localhost:{port}/inicio"]).start()
     uvicorn.run(app, host="0.0.0.0" if a.red else "127.0.0.1", port=port)  # noqa: S104 — sólo con --red, para las PCs del taller

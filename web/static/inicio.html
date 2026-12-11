@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metromaderas · Inicio</title>
+<link rel="icon" type="image/svg+xml" href="../static/icono.svg"><link rel="icon" type="image/png" sizes="32x32" href="../static/icono-32.png"><link rel="apple-touch-icon" href="../static/icono-180.png"><link rel="manifest" href="../static/manifest.webmanifest"><meta name="theme-color" content="#0d0c0b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@700;800;900&family=Jost:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../static/mm.css">
+<style>
+/* Inicio de Metromaderas: noche de taller. Negro, el resplandor naranja de la marca y, en vez de líneas de luz,
+   cintas de madera curvada (multilaminado) que una fresa va recorriendo y ranurando. */
+:root{--bg:#0d0c0b;--or:#ff931e;--ink:#f4f1ec;--muted:#a69f97;--line:rgb(255 255 255/.08)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.mmbar{background:transparent;border-bottom-color:transparent;position:absolute;left:0;right:0;top:0}
+.fondo{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+ background:radial-gradient(rgb(255 255 255/.06) 1px,transparent 1.3px) 0 0/18px 18px}
+.fondo::before{content:"";position:absolute;width:62vmax;height:62vmax;left:-14vmax;top:-22vmax;border-radius:50%;
+ background:radial-gradient(closest-side,rgb(255 140 20/.55),rgb(255 110 0/.18) 45%,transparent 72%);filter:blur(30px);animation:latir 9s ease-in-out infinite alternate}
+.fondo::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 70% 40%,transparent 40%,rgb(0 0 0/.65))}
+@keyframes latir{to{transform:translate(4vmax,3vmax) scale(1.08);opacity:.8}}
+#cintas{position:absolute;right:0;top:0;width:100%;height:100%}
+main{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:150px 32px 60px}
+.eti{display:inline-flex;align-items:center;gap:10px;font:500 13px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#d8cfc5}
+.eti::before{content:"";width:8px;height:8px;background:var(--or)}
+h1{font:900 clamp(42px,6.4vw,96px)/.96 "Nunito Sans",system-ui,sans-serif;letter-spacing:-.035em;margin:22px 0 26px;max-width:13ch;text-wrap:balance}
+h1 .madera{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='300'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.003 0.11' numOctaves='4' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .17 0 0 0 0 .07 1.9 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' fill='%23d49a5c'/%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E") center/cover;
+ -webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{max-width:540px;color:#cfc7bd;font-size:18px;margin:0 0 34px}
+.acc{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:12px;height:52px;padding:0 24px;font:600 17px Jost,system-ui,sans-serif;text-decoration:none;transition:background .15s,border-color .15s,color .15s}
+.btn.pri{background:var(--or);color:#1a1108}.btn.pri::before{content:"";width:8px;height:8px;background:currentColor}.btn.pri:hover{background:#ffa43f}
+.btn.sec{border:1px solid rgb(255 255 255/.22);background:rgb(13 12 11/.5);backdrop-filter:blur(6px)}.btn.sec:hover{border-color:var(--or);color:var(--or)}
+.datos{display:flex;flex-wrap:wrap;gap:0;margin:56px 0 0;border:1px solid var(--line);background:rgb(20 19 18/.7);backdrop-filter:blur(8px);width:max-content;max-width:100%}
+.datos div{padding:16px 26px;border-right:1px solid var(--line)}.datos div:last-child{border-right:0}
+.datos b{display:block;font:800 28px/1.1 "Nunito Sans",system-ui,sans-serif}.datos span{font:400 13px Jost,system-ui,sans-serif;color:var(--muted)}
+.datos .deb b{color:#ffb48a}
+.secs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:110px;background:var(--line);border:1px solid var(--line)}
+.secs a{position:relative;display:block;padding:26px 24px 30px;background:rgb(16 15 14/.9);text-decoration:none;transition:background .2s}
+.secs a:hover{background:#1b1917}.secs a:hover h3{color:var(--or)}.secs a:hover .fl{transform:translate(4px,-4px);color:var(--or)}
+.secs i{font:500 13px "JetBrains Mono",ui-monospace,monospace;color:#8b8580;font-style:normal}
+.secs h3{font:700 22px/1.2 "Nunito Sans",system-ui,sans-serif;margin:30px 0 8px;transition:color .2s}
+.secs p{margin:0;color:var(--muted);font-size:14.5px}
+.secs .fl{position:absolute;right:20px;top:22px;font:400 20px Jost,system-ui,sans-serif;color:#7d7670;transition:transform .2s,color .2s}
+.recientes{margin-top:56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+.recientes h2{font:700 15px Jost,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#d8cfc5;margin:0 0 14px}
+.lista a{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.lista a:hover b{color:var(--or)}.lista b{font-weight:600}.lista span{color:var(--muted);font-size:14px;white-space:nowrap}
+.lista .vacio{color:var(--muted);padding:14px 0}
+footer{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:26px 32px 40px;color:#6f6964;font:400 13px Jost,system-ui,sans-serif;display:flex;justify-content:space-between;border-top:1px solid var(--line)}
+@media (max-width:900px){main{padding-top:190px}.secs{grid-template-columns:repeat(2,minmax(0,1fr))}.recientes{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.fondo::before{animation:none}}
+</style>
+</head>
+<body>
+<div class="fondo" aria-hidden="true"><svg id="cintas"></svg></div>
+<nav class="mmbar" aria-label="Secciones de Metromaderas"><a class="mmlogo" href="../inicio/" aria-label="Metromaderas: inicio"><svg xmlns="http://www.w3.org/2000/svg" viewBox="626 434 672 190" fill="currentColor" role="img" aria-label="metromaderas"><defs><g> <g id="mmg0"> <path d="M 4.03 0 L 9.28 0 L 9.46 -26.17 C 9.56 -35.17 15.56 -43.42 24.29 -43.51 C 34.04 -43.70 39.39 -36.48 39.39 -25.98 L 39.39 0 L 44.64 0 L 44.64 -25.98 C 44.64 -36.39 50.45 -43.51 59.17 -43.51 C 69.01 -43.51 74.28 -36.48 74.28 -25.98 L 74.28 0 L 79.53 0 L 79.53 -25.98 C 79.53 -39.95 72.31 -48.57 59.54 -48.48 C 51.10 -48.39 44.82 -43.32 42.76 -35.64 C 40.98 -43.70 33.76 -48.67 24.67 -48.48 C 15.56 -48.29 10.5 -41.07 9.37 -36.85 L 9.37 -47.54 L 4.03 -47.54 Z M 4.03 0 "/> </g> <g id="mmg1"> <path d="M 28.14 0.93 C 38.45 0.93 47.92 -5.06 51.10 -15.28 L 45.67 -15.28 C 42.57 -7.68 34.98 -4.03 28.04 -4.03 C 19.31 -4.03 9.93 -11.25 9.09 -21.75 L 52.23 -21.84 C 52.79 -38.73 41.45 -48.48 28.14 -48.48 C 15.09 -48.48 4.03 -38.82 4.03 -23.43 C 4.03 -9.65 15.09 0.93 28.14 0.93 Z M 9.28 -25.89 C 10.21 -37.04 18.93 -43.51 28.14 -43.51 C 37.14 -43.51 46.04 -37.04 47.07 -25.98 Z M 9.28 -25.89 "/> </g> <g id="mmg2"> <path d="M 29.54 0.93 C 40.51 0.93 46.32 -6.84 46.42 -15.56 L 46.42 -16.12 L 41.17 -16.12 L 41.17 -15.56 C 41.17 -9.75 37.42 -3.93 29.54 -4.03 C 22.12 -4.03 17.62 -9.18 17.62 -16.03 L 17.62 -42.67 L 34.60 -42.67 L 34.60 -47.54 L 17.71 -47.54 L 17.62 -61.89 L 12.28 -61.89 L 12.28 -47.54 L 4.03 -47.54 L 4.03 -42.67 L 12.28 -42.67 L 12.28 -16.21 C 12.28 -6.09 19.21 0.93 29.54 0.93 Z M 29.54 0.93 "/> </g> <g id="mmg3"> <path d="M 4.03 0 L 9.37 0 L 9.37 -31.14 C 9.37 -38.64 13.96 -43.60 21.46 -43.60 C 29.07 -43.60 33.01 -38.17 33.10 -31.98 L 38.45 -31.98 C 38.17 -40.98 33.57 -48.48 22.5 -48.48 C 16.31 -48.48 11.81 -45.67 9.37 -41.64 L 9.37 -47.73 L 4.03 -47.73 Z M 4.03 0 "/> </g> <g id="mmg4"> <path d="M 28.79 0.93 C 42.76 0.93 53.64 -9.56 53.64 -23.54 C 53.73 -38.82 42.67 -48.48 28.79 -48.48 C 15 -48.48 4.03 -38.82 4.03 -23.54 C 4.03 -9.56 15.28 0.93 28.79 0.93 Z M 9.28 -23.54 C 9.28 -35.92 18.56 -43.60 28.79 -43.60 C 38.82 -43.60 48.39 -35.92 48.39 -23.54 C 48.39 -12.09 38.92 -3.93 28.70 -3.93 C 18.56 -3.93 9.28 -12.09 9.28 -23.54 Z M 9.28 -23.54 "/> </g> <g id="mmg5"> <path d="M 23.15 0.75 C 30.85 -0.46 36.20 -5.62 38.45 -11.53 L 38.45 0 L 43.79 0 L 43.79 -25.70 C 43.79 -39.48 38.17 -48.48 24.39 -48.48 C 14.81 -48.48 6.09 -43.32 4.87 -32.64 L 10.31 -32.64 C 11.43 -40.23 17.90 -43.60 24.67 -43.60 C 34.14 -43.60 38.07 -37.60 38.35 -29.64 C 33.95 -29.54 27.95 -29.35 22.68 -29.07 C 11.25 -28.51 3.93 -23.82 4.03 -13.5 C 4.21 -3.84 12.37 2.53 23.15 0.75 Z M 9.37 -14.06 C 9.37 -21.37 15 -24.57 23.34 -25.04 C 28.23 -25.32 34.23 -25.51 38.54 -25.60 C 38.73 -12.37 31.14 -5.34 23.73 -4.12 C 15.65 -2.71 9.37 -7.40 9.37 -14.06 Z M 9.37 -14.06 "/> </g> <g id="mmg6"> <path d="M 27.95 0.93 C 35.82 0.84 43.79 -3.18 47.07 -11.71 L 47.07 0 L 52.42 0 L 52.42 -61.89 L 46.98 -61.89 L 46.98 -36.10 C 43.70 -44.17 35.82 -48.39 27.95 -48.48 C 14.71 -48.76 4.03 -39.29 4.03 -23.54 C 4.03 -9.56 14.71 1.21 27.95 0.93 Z M 9.28 -23.54 C 9.28 -36.29 18.75 -43.60 28.32 -43.51 C 37.42 -43.51 47.07 -36.57 47.07 -23.54 C 47.07 -11.43 37.32 -4.03 28.42 -4.03 C 18.75 -4.03 9.28 -11.81 9.28 -23.54 Z M 9.28 -23.54 "/> </g> <g id="mmg7"> <path d="M 22.96 0.93 C 33.48 1.12 40.23 -4.31 40.32 -12.18 C 40.51 -20.43 35.07 -23.64 22.59 -25.79 C 13.5 -27.39 9.56 -29.35 9.46 -34.51 C 9.37 -40.14 14.81 -43.60 21.28 -43.60 C 29.26 -43.51 34.51 -39.76 35.17 -32.64 L 40.51 -32.64 C 39.76 -42.48 33.48 -48.48 21.37 -48.48 C 11.25 -48.48 4.03 -42.95 4.21 -34.42 C 4.40 -25.89 11.25 -22.78 22.21 -21.09 C 31.32 -19.5 35.26 -17.90 35.07 -12.18 C 34.89 -6.84 28.60 -3.65 22.87 -3.93 C 16.03 -4.31 9.93 -6.56 9.46 -15.18 L 4.12 -15.37 C 4.31 -4.5 12.46 0.75 22.96 0.93 Z M 22.96 0.93 "/> </g> </g></defs><g > <use href="#mmg0" x="630.47" y="617.52"/> </g> <g > <use href="#mmg1" x="713.27" y="617.52"/> </g> <g > <use href="#mmg2" x="764.76" y="617.52"/> <use href="#mmg3" x="815.21" y="617.52"/> </g> <g > <use href="#mmg4" x="856.19" y="617.52"/> <use href="#mmg0" x="913.86" y="617.52"/> <use href="#mmg5" x="997.41" y="617.52"/> </g> <g > <use href="#mmg6" x="1043.74" y="617.52"/> <use href="#mmg1" x="1100.19" y="617.52"/> <use href="#mmg3" x="1156.55" y="617.52"/> </g> <g > <use href="#mmg5" x="1197.16" y="617.52"/> <use href="#mmg7" x="1244.98" y="617.52"/> </g> <path class="iso" d="M 938.61 439.12 L 892.06 513.22 L 920.35 513.22 L 968.97 439.12 Z M 938.61 439.12 "/> <path class="iso" d="M 896.47 439.12 L 852.41 439.12 L 819.13 476.17 L 852.41 513.22 L 883.58 513.22 L 930.12 439.12 Z M 896.47 439.12 "/> <path class="iso" d="M 1092 452.29 C 1090.07 446.23 1085.99 441.01 1079.20 439.12 L 1057.77 439.12 C 1049.86 440.90 1042.61 444.76 1038.05 451.43 C 1036.18 443 1029.69 440.10 1023.71 439.12 L 1009.46 439.12 C 998.88 440.87 982.72 447.10 977.99 453.59 L 987.60 439.12 L 977.33 439.12 L 928.72 513.22 L 937.57 513.22 L 963.99 473.12 C 977.20 456.07 994.68 445.89 1009.36 445.73 C 1025.77 445.41 1032.44 452.82 1017.53 475.23 L 991.38 513.22 L 1000.21 513.22 L 1026.36 475.23 C 1042.86 452.81 1057.76 441.48 1072.50 445.73 C 1086.35 449.72 1085.15 460.54 1083.17 468.10 C 1081.89 472.99 1079.67 477.58 1076.75 481.71 L 1054.46 513.22 L 1063.21 513.22 L 1087.80 476.57 C 1092.59 469.44 1094.60 460.47 1092 452.29 "/> </svg></a><div class="mmnav"><a class="tab on" href="../inicio/">Inicio</a><span class="mmgrp"><a class="tab" href="../admin/">Administración</a><a class="mmplus" href="#" role="button" aria-label="Secciones de Administración" aria-expanded="false">+</a><span class="mmdrop"><a href="../admin/#pedido"><i>1</i>Pedido</a><a href="../admin/#corte"><i>2</i>Placas</a><a href="../admin/#presupuesto"><i>3</i>Presupuesto</a><a href="../admin/#clientes"><i>4</i>Cartera</a><a href="../admin/#ajustes"><i>·</i>Ajustes</a></span></span><a class="tab" href="../">Diseño CNC</a></div><a class="mmcta" href="../admin/?nuevo=1#pedido">Trabajo nuevo</a></nav><script src="../static/mm-login.js"></script>
+<main>
+ <span class="eti">Carpintería a medida · Taller CNC</span>
+ <h1>Del despiece al presupuesto, en <span class="madera">madera</span>.</h1>
+ <p class="lead">Cargá las piezas, mirá cómo salen las placas y el código para el router, armá el presupuesto y seguí lo que falta cobrar. Lo mismo en las tres computadoras del taller.</p>
+ <div class="acc"><a class="btn pri" href="../admin/?nuevo=1#pedido">Trabajo nuevo</a><a class="btn sec" href="../">Abrir Diseño CNC</a></div>
+ <div class="datos" id="datos" hidden></div>
+ <nav class="secs" aria-label="Administración">
+  <a href="../admin/#pedido"><i>01</i><span class="fl">↗</span><h3>Pedido</h3><p>Las piezas del mueble, sus medidas, laca y extras.</p></a>
+  <a href="../admin/#corte"><i>02</i><span class="fl">↗</span><h3>Placas</h3><p>Cómo se acomodan en la placa y el código G por placa.</p></a>
+  <a href="../admin/#presupuesto"><i>03</i><span class="fl">↗</span><h3>Presupuesto</h3><p>El precio y el PDF con la plantilla de Metromaderas.</p></a>
+  <a href="../admin/#clientes"><i>04</i><span class="fl">↗</span><h3>Cartera</h3><p>Particulares y estudios: lo abonado y lo que falta cobrar.</p></a>
+ </nav>
+ <section class="recientes">
+  <div><h2>Trabajos recientes</h2><div class="lista" id="recientes"><p class="vacio">Cargando…</p></div></div>
+  <div id="cobrar" hidden><h2>Falta cobrar</h2><div class="lista" id="deudores"></div></div>
+ </section>
+</main>
+<footer><span>Metromaderas · Carpintería a medida</span><span id="dondeGuarda"></span></footer>
+<script>
+/* ---------- las cintas de madera y la fresa ---------- */
+(() => {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('cintas');
+  const el = (n, a, p = svg) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e };
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, H, C, cintas = [];
+  // multilaminado visto de canto: capas claras y oscuras alternadas
+  const CAPAS = ['#f0d3a8', '#b98454', '#e4c194', '#8f5f35', '#eccb9d', '#a8723f', '#e7c697', '#7d5230', '#f2d7ae'];
+  function armar() {
+    W = innerWidth; H = innerHeight; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = '';
+    const defs = el('defs', {});
+    const g = el('linearGradient', {id: 'fade', x1: 0, y1: 0, x2: 1, y2: 0}, defs);
+    el('stop', {offset: '0', 'stop-color': '#fff', 'stop-opacity': 0}, g); el('stop', {offset: W < 900 ? '.1' : '.38', 'stop-color': '#fff', 'stop-opacity': 0}, g); el('stop', {offset: W < 900 ? '.5' : '.62', 'stop-color': '#fff', 'stop-opacity': 1}, g); el('stop', {offset: '1', 'stop-color': '#fff', 'stop-opacity': 1}, g);
+    const m = el('mask', {id: 'm'}, defs); el('rect', {width: W, height: H, fill: 'url(#fade)'}, m);
+    const f = el('filter', {id: 'veta', x: 0, y: 0, width: 1, height: 1}, defs);
+    el('feTurbulence', {type: 'fractalNoise', baseFrequency: '0.006 0.4', numOctaves: 2, seed: 3}, f);
+    el('feColorMatrix', {values: '0 0 0 0 .2 0 0 0 0 .1 0 0 0 0 .04 0 0 0 1.6 -.75'}, f);
+    el('feComposite', {in2: 'SourceGraphic', operator: 'in'}, f);
+    const sh = el('radialGradient', {id: 'brillo'}, defs);
+    el('stop', {offset: 0, 'stop-color': '#ffb35c', 'stop-opacity': .85}, sh); el('stop', {offset: 1, 'stop-color': '#ff8a00', 'stop-opacity': 0}, sh);
+    const acero = el('radialGradient', {id: 'acero', cx: .35, cy: .35}, defs);
+    el('stop', {offset: 0, 'stop-color': '#f4f4f4'}, acero); el('stop', {offset: .55, 'stop-color': '#9aa0a6'}, acero); el('stop', {offset: 1, 'stop-color': '#4a4f55'}, acero);
+    const raiz = el('g', {mask: 'url(#m)'});
+    C = [W * (W < 900 ? 1.1 : .93), H * 1.25];                                  // centro de las curvas, abajo a la derecha, fuera de pantalla
+    const base = Math.max(W, H);
+    cintas = [];
+    [.6, .72, .85].forEach((k, i) => {
+      const R = base * k, ancho = 34 + i * 10, a0 = Math.PI * 1.06, a1 = Math.PI * 1.62;
+      const d = (r, fin = a1) => { const p = a => [C[0] + r * Math.cos(a), C[1] + r * Math.sin(a)]; const [x0, y0] = p(a0), [x1, y1] = p(fin); return `M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}` };
+      const gc = el('g', {opacity: i === 1 ? 1 : .75}, raiz);
+      const n = CAPAS.length, e = ancho / n;
+      CAPAS.forEach((c, j) => el('path', {d: d(R - ancho / 2 + e * (j + .5)), stroke: c, 'stroke-width': e + .6, fill: 'none'}, gc));
+      el('path', {d: d(R), stroke: '#fff', 'stroke-width': ancho, fill: 'none', filter: 'url(#veta)', opacity: .55}, gc);
+      el('path', {d: d(R + ancho / 2 + 1), stroke: '#000', 'stroke-opacity': .45, 'stroke-width': 2, fill: 'none'}, gc);
+      const guia = el('path', {d: d(R, Math.PI * 1.5), fill: 'none', stroke: 'none'}, gc);
+      if (i !== 1) return;                                     // la fresa ranura la cinta del medio
+      const borde = el('path', {d: d(R, Math.PI * 1.5), fill: 'none', stroke: '#ffe2b8', 'stroke-width': ancho * .36 + 4, 'stroke-linecap': 'round', opacity: .35}, gc);
+      const ranura = el('path', {d: d(R, Math.PI * 1.5), fill: 'none', stroke: '#1e1108', 'stroke-width': ancho * .36, 'stroke-linecap': 'round', opacity: .95}, gc);
+      const L = guia.getTotalLength(); let u0 = 0;                // la fresa entra donde la cinta ya se ve (pasando el título)
+      while (u0 < .9 && guia.getPointAtLength(L * u0).x < W * (W < 900 ? .3 : .55)) u0 += .01;
+      cintas.push({guia, ranura, borde, L, u0, ancho, vel: .075, fase: 0});
+    });
+    // la fresa: vista desde arriba, dos filos; recorre la cinta del medio
+    const fr = el('g', {id: 'fresa'});
+    el('circle', {r: 70, fill: 'url(#brillo)'}, fr);
+    el('circle', {r: 27, fill: 'none', stroke: '#ffb35c', 'stroke-opacity': .35, 'stroke-width': 1.5, 'stroke-dasharray': '3 5'}, fr);
+    const gira = el('g', {}, fr);
+    el('circle', {r: 21, fill: 'url(#acero)', stroke: '#26292c', 'stroke-width': 2}, gira);
+    el('path', {d: 'M0 0C8 -4 14 -12 13 -21M0 0C-8 4 -14 12 -13 21', stroke: '#26292c', 'stroke-width': 3.2, fill: 'none', 'stroke-linecap': 'round'}, gira);
+    el('path', {d: 'M2 -4C9 -8 12 -13 11.5 -19M-2 4C-9 8 -12 13 -11.5 19', stroke: '#fff', 'stroke-opacity': .55, 'stroke-width': 1.2, fill: 'none'}, gira);
+    el('circle', {r: 4, fill: '#26292c'}, gira);
+    cintas.fresa = {fr, gira};
+    cintas.viruta = el('g', {});
+  }
+  const virutas = [];
+  function cuadro(ms) {
+    const s = ms / 1000;
+    cintas.forEach((c, i) => {
+      const t = quieto ? .7 : ((s * c.vel + c.fase) % 1.15);
+      const u = c.u0 + (1 - c.u0) * Math.min(t, 1), fuera = Math.max(0, (t - 1) / .15), entra = Math.min(1, t / .06);
+      const da = `0 ${c.L * c.u0} ${c.L * (u - c.u0)} ${c.L * 2}`;
+      c.ranura.setAttribute('stroke-dasharray', da); c.borde.setAttribute('stroke-dasharray', da);
+      c.ranura.setAttribute('opacity', .95 * (1 - fuera)); c.borde.setAttribute('opacity', .35 * (1 - fuera));
+      if (true) {
+        const p = c.guia.getPointAtLength(c.L * u), F = cintas.fresa;
+        F.fr.setAttribute('transform', `translate(${p.x} ${p.y})`); F.fr.setAttribute('opacity', Math.min(entra, 1 - fuera));
+        F.gira.setAttribute('transform', `rotate(${(s * 1440) % 360})`);
+        if (!quieto && t < 1 && t > .03 && Math.random() < .55) {           // viruta que salta
+          const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 60;
+          virutas.push({x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, t: 0, e: el('circle', {r: 1 + Math.random() * 2, fill: Math.random() < .5 ? '#e8c18f' : '#c48a52'}, cintas.viruta)});
+        }
+      }
+    });
+    for (let k = virutas.length - 1; k >= 0; k--) {
+      const v = virutas[k]; v.t += 1 / 60; v.x += v.vx / 60; v.y += v.vy / 60; v.vy += 120 / 60;
+      v.e.setAttribute('cx', v.x); v.e.setAttribute('cy', v.y); v.e.setAttribute('opacity', Math.max(0, 1 - v.t / .9));
+      if (v.t > .9) { v.e.remove(); virutas.splice(k, 1) }
+    }
+    if (!quieto) requestAnimationFrame(cuadro);
+  }
+  armar(); addEventListener('resize', () => { virutas.length = 0; armar() });
+  requestAnimationFrame(cuadro);
+})();
+
+/* ---------- los datos: trabajos recientes y lo que falta cobrar ---------- */
+(async () => {
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const plata = v => '$ ' + Math.round(+v || 0).toLocaleString('es-AR');
+  const ls = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } };
+  try { await window.MM?.listo } catch (e) {}
+  const api = k => new URL('../api/mm/' + k, location.href);
+  let server = false;
+  try { const r = await fetch(api('ping'), {cache: 'no-store'}); server = r.ok && (await r.json()).ok === true } catch (e) {}
+  const admin = !window.MM || !window.MM.rol || window.MM.rol === 'admin';
+  const get = async k => { try { const r = await fetch(api(k), {cache: 'no-store'}); return r.ok ? await r.json() : null } catch (e) { return null } };
+  let projs, clientes, presus;
+  if (server) [projs, clientes, presus] = await Promise.all([get('projs'), admin ? get('clientes') : null, admin ? get('presus') : null]);
+  else { projs = ls('tcnc_projs'); clientes = ls('mm_clientes'); presus = ls('mm_presus') }
+  projs = Object.values(projs || {}).filter(p => p && p.id && !p.ejemplo).sort((a, b) => (b.fecha || 0) - (a.fecha || 0));
+  clientes = clientes || {}; presus = Object.values(presus || {});
+  document.getElementById('dondeGuarda').textContent = server ? 'Guardado en la PC del taller' : 'Versión web: guardado en este navegador';
+  const L = document.getElementById('recientes');
+  L.innerHTML = projs.length ? projs.slice(0, 6).map(p => `<a href="../admin/?abrir=${encodeURIComponent(p.id)}#pedido"><b>${esc(p.nombre)}${p.cliente ? ' · ' + esc(p.cliente) : ''}</b><span>${(p.piezas || []).length} piezas${p.fecha ? ' · ' + new Date(p.fecha).toLocaleDateString('es-AR') : ''}</span></a>`).join('')
+    : '<p class="vacio">Todavía no hay trabajos guardados. Empezá con «Trabajo nuevo».</p>';
+  const aprob = presus.filter(p => p.estado === 'aprobado'), saldo = p => Math.max(0, (+p.total || 0) - (+p.abonado || 0));
+  const debe = {};
+  for (const p of aprob) if (saldo(p) > 0) debe[p.clienteId] = (debe[p.clienteId] || 0) + saldo(p);
+  const D = document.getElementById('datos');
+  const items = [[projs.length, 'trabajos']];
+  if (admin && server || admin && Object.keys(clientes).length) {
+    items.push([Object.keys(clientes).length, 'clientes'], [plata(Object.values(debe).reduce((a, b) => a + b, 0)), 'falta cobrar (aprobados)', 'deb']);
+    const top = Object.entries(debe).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    if (top.length) {
+      document.getElementById('cobrar').hidden = false;
+      document.getElementById('deudores').innerHTML = top.map(([id, v]) => `<a href="../admin/#clientes"><b>${esc(clientes[id]?.nombre || 'Cliente')}${clientes[id]?.tipo === 'estudio' ? ' · estudio' : ''}</b><span>${plata(v)}</span></a>`).join('');
+    }
+  }
+  D.innerHTML = items.map(([v, l, c]) => `<div class="${c || ''}"><b>${esc(v)}</b><span>${l}</span></div>`).join(''); D.hidden = false;
+})();
+</script>
+</body>
+</html>

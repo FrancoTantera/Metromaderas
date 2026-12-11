@@ -14,8 +14,10 @@ shutil.copy(ROOT / "CHANGELOG.md", app / "changelog.md")              # what's n
 # del sitio lleva directo a la app en vez de la portada de Lamina
 (app / "admin").mkdir()
 shutil.move(app / "static" / "admin.html", app / "admin" / "index.html")
+(app / "inicio").mkdir()
+shutil.move(app / "static" / "inicio.html", app / "inicio" / "index.html")
 (site / "index.html").write_text('<!DOCTYPE html><meta charset="utf-8"><title>Metromaderas</title>'
-                                 '<meta http-equiv="refresh" content="0; url=app/"><a href="app/">Metromaderas</a>\n', encoding="utf-8")
+                                 '<meta http-equiv="refresh" content="0; url=app/inicio/"><a href="app/inicio/">Metromaderas</a>\n', encoding="utf-8")
 py = app / "static" / "py"; py.mkdir()
 
 with zipfile.ZipFile(py / "core.zip", "w", zipfile.ZIP_DEFLATED) as z:

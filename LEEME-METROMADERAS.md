@@ -3,7 +3,11 @@
 Esta carpeta es una copia propia (fork) de [Lamina](https://github.com/marcelfarres/lamina),
 versión 0.4.2, con lo del taller agregado encima.
 
-## Las dos pestañas
+## Las pantallas
+
+- **Inicio** (`http://localhost:8000/inicio`, la que abre el arrancador): accesos a cada sección, trabajos
+  recientes y lo que falta cobrar. Arriba, en todas las pantallas, el header con Inicio, Administración (el «+»
+  abre sus secciones), Diseño CNC, el usuario y «Trabajo nuevo».
 
 - **Administración** (`http://localhost:8000/admin`): pedido y piezas, placas a comprar, presupuesto,
   **Cartera** de clientes y ajustes (placas, laca, herrajes, textos del presupuesto).

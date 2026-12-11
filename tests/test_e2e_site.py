@@ -203,7 +203,7 @@ def test_the_site_slices_in_the_browser(site):
 
         # Metromaderas: la portada del sitio lleva directo a la app (deploy/build_site.py), y Administración está en app/admin/
         page.goto(site + "/")
-        page.wait_for_url(re.compile(r".*/app/(#.*)?$"))
+        page.wait_for_url(re.compile(r".*/app/inicio/(#.*)?$"))
         page.goto(site + "/app/admin/")
         page.wait_for_function("() => document.querySelectorAll('.tabs a').length >= 4 && document.getElementById('kpis').textContent.length > 0")
         assert not errors, errors
