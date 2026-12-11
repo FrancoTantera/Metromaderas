@@ -232,7 +232,7 @@ const DEF_CFG={
   {id:'pu-mate',nombre:'Poliuretánica mate',precioM2:28000,rend:8,precioL:22000,manos:3},
   {id:'pu-bri',nombre:'Poliuretánica brillante',precioM2:38000,rend:8,precioL:26000,manos:4},
   {id:'nitro',nombre:'Nitro',precioM2:18000,rend:9,precioL:12000,manos:2}],
- doc:{validez:'30 días',obs:'',pago:'',ultimo:0},
+ doc:{validez:'30 días',obs:'',pago:'',ultimo:0,modo:'mueble'},
  herrajes:[
   {marca:'Blum',nombre:'Bisagra CLIP top 110°',uso:'Puertas',medidas:'Cazoleta Ø35 × 13 mm; centro a 20,5–23,5 mm del canto (distancia C de 3 a 6 mm)'},
   {marca:'Blum',nombre:'Base CLIP en cruz',uso:'Puertas',medidas:'2 agujeros Ø5 separados 32 mm, a 37 mm del frente (sistema 32)'},
@@ -407,9 +407,9 @@ function compute(){const N=nest(),progs=[];
   const f=modo==='entera'?g.sheets.length:modo==='usado'?usado:hasta;
   return{g,cant:g.sheets.length,usado,hasta,m2,frac:f,costoEntera:g.sheets.length*n(g.mat.precio),costo:f*n(g.mat.precio)}});
  const pl=x=>`${x} placa${x>1?'s':''}`,pct=v=>num(v*100,0)+' %';
- const lines=[...placas.map(p=>({d:modo==='entera'?`${p.g.mat.nombre}: ${pl(p.cant)} ${p.g.mat.largo}×${p.g.mat.ancho}`:modo==='usado'?`${p.g.mat.nombre}: ${num(p.m2)} m² de piezas (${pct(p.usado)} de placa)`:`${p.g.mat.nombre}: ${p.cant>1?pl(p.cant)+', ':''}hasta el corte = ${num(p.hasta,2)} placa${p.hasta>1?'s':''} (${pct(p.hasta/p.cant)} de lo comprado)`,cli:p.g.mat.nombre,v:p.costo})),
-  {d:`Mecanizado CNC: ${fmtMin(min)} a ${money(c.costoHora)}/h`,cli:'Mecanizado CNC',v:min/60*n(c.costoHora)},
-  ...L.fins.map(o=>({d:`Laqueado ${o.f.nombre}: ${num(o.m2)} m²`,v:o.cMat+o.cCab})),
+ const lines=[...placas.map(p=>({d:modo==='entera'?`${p.g.mat.nombre}: ${pl(p.cant)} ${p.g.mat.largo}×${p.g.mat.ancho}`:modo==='usado'?`${p.g.mat.nombre}: ${num(p.m2)} m² de piezas (${pct(p.usado)} de placa)`:`${p.g.mat.nombre}: ${p.cant>1?pl(p.cant)+', ':''}hasta el corte = ${num(p.hasta,2)} placa${p.hasta>1?'s':''} (${pct(p.hasta/p.cant)} de lo comprado)`,grupo:'Materiales (placas)',v:p.costo})),
+  {d:`Mecanizado CNC: ${fmtMin(min)} a ${money(c.costoHora)}/h`,grupo:'Mecanizado CNC',v:min/60*n(c.costoHora)},
+  ...L.fins.map(o=>({d:`Laqueado ${o.f.nombre}: ${num(o.m2)} m²`,grupo:`Laqueado ${o.f.nombre}`,v:o.cMat+o.cCab})),
   ...proj.extras.map(e=>({d:e.desc||'Extra',v:n(e.monto)}))];
  const sub=lines.reduce((a,l)=>a+l.v,0),gan=sub*n(c.ganancia)/100,neto=sub+gan,iva=neto*n(c.iva)/100;
  R={N,progs,L,min,placas,lines,sub,gan,neto,iva,total:neto+iva}}
@@ -470,8 +470,8 @@ function lacaHtml(){const L=R.L;if(!L.rows.length)return'<p class="muted">Ningun
  return`<div class="scroll"><table><thead><tr><th>Pieza</th><th>Terminación</th><th class="num">m²</th></tr></thead><tbody>${L.rows.map(r=>`<tr><td>${esc(r.p.nombre)} ×${r.p.cant} · ${LQO.find(o=>o[0]===LQ(r.p))?.[1]||''}</td><td>${esc(r.f.nombre)}</td><td class="num">${num(r.t,2)}</td></tr>`).join('')}</tbody></table></div>
  <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Terminación</th><th class="num">m²</th><th class="num">Litros</th><th class="num">Laca</th><th class="num">Cabina</th></tr></thead><tbody>${L.fins.map(o=>`<tr><td>${esc(o.f.nombre)} · ${o.f.manos} manos</td><td class="num">${num(o.m2)}</td><td class="num">${num(o.L,1)}</td><td class="num">${money(o.cMat)}</td><td class="num">${money(o.cCab)}</td></tr>`).join('')}</tbody></table></div>
  <p class="hint">m² = caras × ancho × alto, más perímetro × espesor si se laquean los cantos. Litros = m² × manos ÷ rendimiento.</p>`}
-function clientText(){const k=1+n(cfg.cnc.ganancia)/100,ls=R.lines.filter(l=>l.v>0);
- return[`PRESUPUESTO METROMADERAS: ${proj.nombre}`,proj.cliente?`Cliente: ${proj.cliente}`:'',new Date().toLocaleDateString('es-AR'),'',...ls.map(l=>`• ${l.cli||l.d}: ${money(l.v*k)}`),'',n(cfg.cnc.iva)?`Subtotal: ${money(R.neto)}\nIVA ${cfg.cnc.iva} %: ${money(R.iva)}`:'',`TOTAL: ${money(R.total)}`].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n')}
+function clientText(){
+ return[`PRESUPUESTO METROMADERAS: ${proj.nombre}`,proj.cliente?`Cliente: ${proj.cliente}`:'',new Date().toLocaleDateString('es-AR'),'',...fillFromCalc().filter(x=>!/^IVA /.test(x.d)).map(x=>`• ${x.d}: ${money(x.v)}`),'',n(cfg.cnc.iva)?`Subtotal: ${money(R.neto)}\nIVA ${cfg.cnc.iva} %: ${money(R.iva)}`:'',`TOTAL: ${money(R.total)}`].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n')}
 function rPres(){const c=cfg.cnc;$('#pres').innerHTML=`<div class="panel"><h2>${esc(proj.nombre)}${proj.cliente?' · '+esc(proj.cliente):''}</h2><p class="sub">Precio final para el cliente</p><div class="big">${money(R.total)}</div>
  <div class="scroll"><table><tbody>${R.lines.map(l=>`<tr><td>${esc(l.d)}</td><td class="num">${money(l.v)}</td></tr>`).join('')}
  <tr class="tot"><td>Costo</td><td class="num">${money(R.sub)}</td></tr><tr><td>Ganancia ${num(c.ganancia)} %</td><td class="num">${money(R.gan)}</td></tr>${n(c.iva)?`<tr><td>IVA ${num(c.iva)} %</td><td class="num">${money(R.iva)}</td></tr>`:''}<tr class="tot g"><td>Total</td><td class="num">${money(R.total)}</td></tr></tbody></table></div>
@@ -510,7 +510,7 @@ const fFecha=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?`${+m[3]
 const fmtNro=v=>{const x=parseInt(v);return isFinite(x)?String(x).padStart(3,'0'):String(v||'')};
 const pesos=v=>'$ '+Math.round(n(v)).toLocaleString('es-AR');
 function normDoc(d){d=d||{};const D=cfg.doc||{};return{nro:String(d.nro??''),fecha:d.fecha||today(),validez:String(d.validez??D.validez??'30 días'),tel:String(d.tel??''),
- items:(d.items||[]).map(x=>({d:String(x.d??''),c:String(x.c??''),v:n(x.v)})),obs:String(d.obs??D.obs??''),pago:String(d.pago??D.pago??''),m2p:String(d.m2p??''),m2l:String(d.m2l??''),presuId:String(d.presuId??''),tipo:String(d.tipo??'')}}
+ items:(d.items||[]).map(x=>({d:String(x.d??''),c:String(x.c??''),v:n(x.v)})),obs:String(d.obs??D.obs??''),pago:String(d.pago??D.pago??''),m2p:String(d.m2p??''),m2l:String(d.m2l??''),presuId:String(d.presuId??''),tipo:String(d.tipo??''),titulo:String(d.titulo??'')}}
 function nextNro(){return Math.max(n(cfg.doc?.ultimo),...Object.values(DB.presus).map(p=>parseInt(p.nro)||0))+1}
 function asignarNro(){const k=nextNro();proj.doc.nro=String(k);cfg.doc.ultimo=k;save('c');save('p');return k}
 function calcM2(){return{p:proj.piezas.reduce((a,x)=>a+x.w*x.h*x.cant,0)/1e6,placas:R.placas.reduce((a,p)=>a+p.cant*p.g.mat.largo*p.g.mat.ancho,0)/1e6}}
@@ -518,7 +518,12 @@ const findCli=nombre=>{const k=String(nombre||'').trim().toLowerCase();return k?
 const docItems=d=>d.items.filter(x=>x.d.trim()||n(x.v));
 function docData(){const d=proj.doc,c=findCli(proj.cliente),it=clone(docItems(d));
  return{nro:d.nro,fecha:d.fecha,validez:d.validez,cliente:proj.cliente,tel:d.tel||c?.tel||'',proyecto:proj.nombre,items:it,obs:d.obs,pago:d.pago,total:it.reduce((a,x)=>a+n(x.v),0)}}
-function fillFromCalc(){const k=1+n(cfg.cnc.ganancia)/100,it=R.lines.filter(l=>l.v>0).map(l=>({d:l.cli||l.d,c:'',v:Math.round(l.v*k)}));
+// Lo que ve el cliente: por defecto un solo ítem con el nombre del mueble (todo incluido); en "detallado",
+// materiales, mecanizado, laca y extras, sin medidas ni espesores de las placas.
+const tituloDoc=()=>proj.doc.titulo.trim()||proj.nombre.replace(/\s*\(ejemplo\)\s*$/,'').trim()||'Mueble a medida';
+function fillFromCalc(){const k=1+n(cfg.cnc.ganancia)/100;let it;
+ if(cfg.doc.modo!=='detalle')it=[{d:tituloDoc(),c:'1',v:Math.round(R.sub*k)}];
+ else{const g={};for(const l of R.lines){if(!(l.v>0))continue;const d=l.grupo||l.d;g[d]=(g[d]||0)+l.v}it=Object.entries(g).map(([d,v])=>({d,c:'',v:Math.round(v*k)}))}
  if(n(cfg.cnc.iva))it.push({d:`IVA ${num(cfg.cnc.iva)} %`,c:'',v:Math.round(R.iva)});return it}
 function parseLibre(t){return t.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>{let v=0,c='';
   const mv=/(?:[-–:]\s*)?\$?\s*(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)\s*(?:pesos)?\s*$/i.exec(s);
@@ -567,6 +572,7 @@ function docPanel(){const d=proj.doc,M=calcM2();
  return`<div class="panel" style="margin-top:18px"><h2>Presupuesto para el cliente</h2><p class="sub">Escribilo a tu manera: el corrector arregla la ortografía y sale en la plantilla de Metromaderas, listo para mandar.</p>
  <div class="docgrid"><div class="doced">
   <div class="set"><label>Presupuesto Nº${inp('pdoc|nro',d.nro,0,'',fmtNro(nextNro())+' (automático)')}</label><label>Fecha<input type="date" data-fk="pdoc|fecha" value="${esc(d.fecha)}"></label><label>Validez${inp('pdoc|validez',d.validez)}</label><label>Teléfono${inp('pdoc|tel',d.tel,0,'',findCli(proj.cliente)?.tel||'Teléfono del cliente')}</label><label>Tipo de cliente${(c=>c?sel(`cli|${c.id}|tipo`,tipoDe(c),TIPOS):sel('pdoc|tipo',d.tipo||'particular',TIPOS))(findCli(proj.cliente))}</label></div>
+  <div class="set"><label>Cómo se presenta${sel('dcfg|modo',cfg.doc.modo==='detalle'?'detalle':'mueble',[['mueble','Un solo ítem: el mueble'],['detalle','Detallado (materiales, laca…)']])}</label>${cfg.doc.modo==='detalle'?'':`<label class="w2">Nombre del mueble para el cliente${inp('pdoc|titulo',d.titulo,0,'',tituloDoc())}</label>`}</div>
   <div class="row"><button data-docfill="1">Traer del cálculo</button><button data-add="docitems">+ Ítem</button><span class="hint" style="margin:0">Total del presupuesto: <b id="docTot" style="color:var(--or)"></b></span></div>
   ${d.items.length?etab('doc',[{k:'d',l:'Ítem',cls:'w'},{k:'c',l:'Cant.',cls:'c'},{k:'v',l:'Importe',t:'n'}],d.items):'<p class="muted">Todavía no hay ítems: traelos del cálculo, agregalos uno por uno o escribilos de corrido.</p>'}
   <details class="code"${d.items.length?'':' open'}><summary>Escribirlo de corrido</summary><p class="hint">Un ítem por renglón. El importe al final y la cantidad con "x2" se separan solos. Ej.: <i>Bajo mesada 1,20 m laqueado blanco x1 $ 450.000</i></p>
@@ -752,9 +758,9 @@ function setFrom(el){const fk=el.dataset.fk,[o,k,kind]=target(fk);if(!o)return;
  else if(k==='veta')o.rot=!el.checked;
  else{let v=el.type==='checkbox'?el.checked:el.dataset.t==='n'?n(el.value):el.value;if(fk.startsWith('puentes|on'))v=!!el.value;if(k==='cant'&&fk.startsWith('piezas'))v=Math.max(1,Math.round(v));o[k]=v}
  if(kind==='db'){o.mod=Date.now();saveDB();return}if(kind==='p')proj.ejemplo=false;save(kind)}
-document.addEventListener('input',e=>{const el=e.target;if(el.id==='cliQ'){CL.q=el.value;rClientes();return}if(el.id==='catQ'){CAT.q=el.value;rCat();return}if(!el.dataset?.fk)return;setFrom(el);if(/^(doc|pdoc)\|/.test(el.dataset.fk)){rDocPrev();return}if(/^(cli|pre|dcfg)\|/.test(el.dataset.fk))return;if(el.type!=='checkbox'&&el.tagName!=='SELECT'){compute();rKpis()}});
+document.addEventListener('input',e=>{const el=e.target;if(el.id==='cliQ'){CL.q=el.value;rClientes();return}if(el.id==='catQ'){CAT.q=el.value;rCat();return}if(!el.dataset?.fk)return;setFrom(el);if(el.dataset.fk==='pdoc|titulo'&&cfg.doc.modo!=='detalle'&&proj.doc.items.filter(x=>!/^IVA /.test(x.d)).length===1){proj.doc.items.find(x=>!/^IVA /.test(x.d)).d=tituloDoc();save('p');const ed=document.querySelector('[data-fk="doc|0|d"]');if(ed)ed.value=proj.doc.items[0].d}if(/^(doc|pdoc)\|/.test(el.dataset.fk)){rDocPrev();return}if(/^(cli|pre|dcfg)\|/.test(el.dataset.fk))return;if(el.type!=='checkbox'&&el.tagName!=='SELECT'){compute();rKpis()}});
 document.addEventListener('change',e=>{const el=e.target;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(el.id==='cliCuenta'){CL.cuenta=el.value;rClientes();return}if(el.id==='cliDeuda'){CL.deuda=el.checked;rClientes();return}if(el.id==='catMarca'||el.id==='catEsp'){CAT[el.id==='catMarca'?'marca':'esp']=el.value;rCat();return}if(el.id==='catStock'){CAT.stock=el.checked;rCat();return}if(el.id==='exH'){const h=cfg.herrajes[+el.value];if(h){proj.extras.push({desc:(h.marca?h.marca+' ':'')+h.nombre,monto:0});proj.ejemplo=false;save('p');renderAll()}return}if(el.id==='catQ')return;if(el.id==='bkIn'){if(el.files[0])restore(el.files[0]);el.value='';return}if(!el.dataset?.fk)return;setFrom(el);
- if(/^(doc|pdoc|dcfg)\|/.test(el.dataset.fk)){if(el.dataset.fk==='pdoc|fecha')rDocPrev();return}if(/^(cli|pre)\|/.test(el.dataset.fk)){if(el.tagName==='SELECT'||el.dataset.fk.endsWith('|nombre')||el.dataset.fk.endsWith('|abonado'))rClientes();return}setTimeout(()=>renderAll(true),0)});
+ if(el.dataset.fk==='dcfg|modo'){const it=proj.doc.items;if(!it.length||confirm('¿Rearmar los ítems del presupuesto con esta forma? Se reemplazan los que hay.')){proj.doc.items=fillFromCalc();save('p')}rPres();return}if(/^(doc|pdoc|dcfg)\|/.test(el.dataset.fk)){if(el.dataset.fk==='pdoc|fecha')rDocPrev();return}if(/^(cli|pre)\|/.test(el.dataset.fk)){if(el.tagName==='SELECT'||el.dataset.fk.endsWith('|nombre')||el.dataset.fk.endsWith('|abonado'))rClientes();return}setTimeout(()=>renderAll(true),0)});
 document.addEventListener('click',e=>{document.querySelectorAll('details.mas[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.id==='catBox'){CAT.open=d.open;rCat();return}if(!d.dataset)return;if(d.dataset.sec)d.open?openSec.add(d.dataset.sec):openSec.delete(d.dataset.sec);
  if(d.dataset.code&&d.open){const P=R.progs.find(p=>p.key===d.dataset.code),c=d.querySelector('code');if(P&&c&&!c.textContent)c.textContent=P.S.prog.code}},true);
