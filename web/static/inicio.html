@@ -22,7 +22,10 @@ a{color:inherit}
  background:radial-gradient(closest-side,rgb(255 140 20/.55),rgb(255 110 0/.18) 45%,transparent 72%);filter:blur(30px);animation:latir 9s ease-in-out infinite alternate}
 .fondo::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 70% 40%,transparent 40%,rgb(0 0 0/.65))}
 @keyframes latir{to{transform:translate(4vmax,3vmax) scale(1.08);opacity:.8}}
-#cintas{position:absolute;right:0;top:0;width:100%;height:100%}
+#cintas{position:absolute;right:0;top:0;width:100%;height:100%;animation:aparece 2.2s ease .1s both}
+.fondo::before{animation:latir 9s ease-in-out infinite alternate,aparece 2.4s ease both}
+main{animation:aparece .9s ease .25s both}
+@keyframes aparece{from{opacity:0}}
 main{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:150px 32px 60px}
 .eti{display:inline-flex;align-items:center;gap:10px;font:500 13px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#d8cfc5}
 .eti::before{content:"";width:8px;height:8px;background:var(--or)}
