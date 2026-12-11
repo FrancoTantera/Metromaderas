@@ -88,3 +88,28 @@ def test_la_clave_de_la_version_anterior_pasa_a_ser_el_usuario_admin(mm):
     c = cliente()
     r = c.post("/api/mm/entrar", json={"usuario": "admin", "clave": "vieja1"})
     assert r.status_code == 200 and r.json()["rol"] == "admin"
+
+
+def test_tres_pcs_no_se_pisan(mm):
+    """Cada PC sube su lista entera de trabajos: de cada uno queda el más nuevo y lo que agregó otra PC no se pierde."""
+    a, b = cliente(), cliente()
+    a.post("/api/mm/usuarios", json={"usuario": "Franco", "clave": "clave1"})
+    b.post("/api/mm/entrar", json={"usuario": "franco", "clave": "clave1"})
+    a.put("/api/mm/projs", json={"datos": {"j1": {"nombre": "Placard", "fecha": 100}}, "borrados": []})
+    b.put("/api/mm/projs", json={"datos": {"j2": {"nombre": "Bajo mesada", "fecha": 150}}, "borrados": []})   # b no tenía j1
+    a.put("/api/mm/projs", json={"datos": {"j1": {"nombre": "Placard 2", "fecha": 200}}, "borrados": []})     # a no tenía j2
+    b.put("/api/mm/projs", json={"datos": {"j1": {"nombre": "Placard viejo", "fecha": 100}, "j2": {"nombre": "Bajo mesada", "fecha": 150}}, "borrados": []})
+    ps = a.get("/api/mm/projs").json()
+    assert ps["j1"]["nombre"] == "Placard 2" and ps["j2"]["nombre"] == "Bajo mesada"
+
+    a.put("/api/mm/presus", json={"datos": {"p1": {"total": 100, "abonado": 0, "mod": 10}}, "borrados": []})
+    b.put("/api/mm/presus", json={"datos": {"p1": {"total": 100, "abonado": 50, "mod": 20}}, "borrados": []})
+    a.put("/api/mm/presus", json={"datos": {"p1": {"total": 100, "abonado": 0, "mod": 10}}, "borrados": []})   # lista vieja
+    assert a.get("/api/mm/presus").json()["p1"]["abonado"] == 50
+    b.put("/api/mm/presus", json={"datos": {}, "borrados": ["p1"]})
+    a.put("/api/mm/presus", json={"datos": {"p1": {"total": 100, "mod": 30}}, "borrados": []})                # no vuelve
+    assert "p1" not in a.get("/api/mm/presus").json()
+
+    a.put("/api/mm/cfg", json={"_mod": 50, "x": "nuevo"})
+    b.put("/api/mm/cfg", json={"_mod": 40, "x": "viejo"})
+    assert a.get("/api/mm/cfg").json()["x"] == "nuevo"

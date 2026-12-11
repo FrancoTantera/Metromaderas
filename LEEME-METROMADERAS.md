@@ -7,6 +7,12 @@ versión 0.4.2, con lo del taller agregado encima.
 
 - **Administración** (`http://localhost:8000/admin`): pedido y piezas, placas a comprar, presupuesto,
   **Clientes** y ajustes (placas, laca, herrajes, textos del presupuesto).
+  - *Pedido*: las piezas y los **extras** (herrajes, flete, colocación; se suman al presupuesto). El botón
+    **⟳ Actualizar** guarda, trae lo que cargaron las otras PCs y recalcula placas y presupuesto (además lo
+    hace solo cada 20 segundos cuando nadie está escribiendo).
+  - *Mesa del router* (Ajustes → Placas y precios): con la medida cargada, una placa más grande que la mesa
+    sale en rojo en Pedido, Placas y Ajustes.
+  - *Clientes*: en cada presupuesto se anota cuánto **abonaron** y se ve cuánto falta cobrar.
   - *Presupuesto para el cliente*: los ítems se traen del cálculo, se cargan a mano o se escriben de
     corrido. **Corregir ortografía** los arregla (usa LanguageTool por internet) y **Exportar PDF**
     los pone en la plantilla de Metromaderas (en la ventana de impresión: *Guardar como PDF*).

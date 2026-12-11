@@ -431,13 +431,53 @@ async def mm_put(key: str, request: Request):
     if key in MM_PRIVADO and not admin:
         raise HTTPException(403, "Sólo administración")
     data = json.loads(await request.body())
-    if key == "projs" and not admin and isinstance(data, dict):
-        antes = _mm_leer("projs") or {}                 # el personal no ve los presupuestos: se conservan los guardados
-        for k, v in data.items():
-            if isinstance(v, dict):
-                v["doc"] = (antes.get(k) or {}).get("doc")
+    if key in MM_LISTAS:
+        data = _mm_mezclar(key, data, admin)
+    elif key == "cfg" and isinstance(data, dict):
+        antes = _mm_leer("cfg") or {}
+        if _mm_num(antes.get("_mod")) > _mm_num(data.get("_mod")):   # otra PC guardó ajustes más nuevos
+            return {"ok": True, "viejo": True}
     _mm_escribir(key, data)
     return {"ok": True}
+
+
+# Tres PCs guardan a la vez: trabajos, clientes y presupuestos se mezclan uno por uno y de cada uno queda el más nuevo
+# (por su hora: fecha, mod o guardado), así una PC con la lista vieja no pisa lo que cargó otra. Lo borrado se anota
+# en <clave>_borrados.json para que una PC que todavía lo tiene no lo vuelva a subir.
+MM_LISTAS = ("projs", "presus", "clientes")
+
+
+def _mm_num(v) -> float:
+    try:
+        return float(v or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _mm_hora(v: dict) -> float:
+    return max(_mm_num(v.get(k)) for k in ("mod", "fecha", "guardado"))
+
+
+def _mm_mezclar(key: str, body, admin: bool) -> dict:
+    datos, borrados = (body.get("datos") or {}, body.get("borrados") or []) if isinstance(body, dict) and "datos" in body else (body, [])
+    guardado = _mm_leer(key) or {}
+    tf = MM_DATA / f"{key}_borrados.json"
+    tumbas = set(json.loads(tf.read_text())) if tf.exists() else set()
+    if borrados:
+        for i in borrados:
+            guardado.pop(str(i), None)
+            tumbas.add(str(i))
+        MM_DATA.mkdir(parents=True, exist_ok=True)
+        tf.write_text(json.dumps(sorted(tumbas)))
+    for i, v in (datos or {}).items():
+        if i in tumbas or not isinstance(v, dict):
+            continue
+        viejo = guardado.get(i)
+        if key == "projs" and not admin:               # el personal no ve los presupuestos: se conserva el guardado
+            v["doc"] = (viejo or {}).get("doc")
+        if viejo is None or _mm_hora(v) >= _mm_hora(viejo):
+            guardado[i] = v
+    return guardado
 
 
 @app.get("/changelog.md")
