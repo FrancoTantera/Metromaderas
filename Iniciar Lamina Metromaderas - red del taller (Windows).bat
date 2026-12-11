@@ -1,7 +1,8 @@
 @echo off
 rem Lamina para el taller de Metromaderas. Doble clic para abrir.
 rem Corre la copia de Lamina que esta en ESTA carpeta (no baja la version oficial),
-rem asi los cambios que le hagamos quedan. Abre http://localhost:8000 en el navegador.
+rem asi los cambios que le hagamos quedan. Al abrir, se actualiza solo desde GitHub
+rem (sin tocar working-files, donde estan los clientes y presupuestos). Abre http://localhost:8000 en el navegador.
 rem Esta version atiende tambien a las otras PCs de la red del taller.
 title Lamina - Metromaderas (red del taller)
 cd /d "%~dp0"
@@ -31,6 +32,9 @@ if errorlevel 1 (
   )
 )
 
+echo Buscando si hay una version nueva de Metromaderas...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0actualizar-metromaderas.ps1"
+echo.
 echo Preparando Lamina. La primera vez baja Python y las librerias, incluida la
 echo lectura de archivos STEP de Fusion: puede tardar unos 10 minutos. Despues arranca rapido.
 uv sync --python 3.12 --extra cad

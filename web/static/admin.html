@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Metromaderas · Administración</title>
+<link rel="icon" type="image/svg+xml" href="../static/icono.svg"><link rel="icon" type="image/png" sizes="32x32" href="../static/icono-32.png"><link rel="apple-touch-icon" href="../static/icono-180.png"><link rel="manifest" href="../static/manifest.webmanifest"><meta name="theme-color" content="#2b2b2b">
 <meta name="claude:search" content="Taller CNC de Metromaderas: se le cuenta el trabajo en un chat o se carga un plano, arma las piezas, las acomoda en placas de medida editable y genera el código G por placa para NC Studio con cambio automático de herramienta. Calcula placas a comprar, metros cuadrados de laca y el presupuesto. Fondo negro ratonado con naranja, en tres pasos: pedido, placas y corte, presupuesto.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700&family=Nunito+Sans:wght@600;700;800&family=Jost:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -143,7 +144,12 @@ body.personal .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
 body.personal .tabs a[href="#presupuesto"]::after,body.personal .tabs a[href="#clientes"]::after{content:" 🔒"}
 .usr td{padding:6px 8px}.usr .tag{margin-left:6px}
 .cliK{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-radius:10px;overflow:hidden;margin:0 0 16px}
-.cliK div{background:var(--panel);padding:12px 14px}.cliK b{display:block;font:700 clamp(20px,2.4vw,28px)/1.1 "Nunito Sans";white-space:nowrap}.cliK span{font:400 13.5px Jost;color:var(--muted)}
+.cliK div{background:var(--panel);padding:12px 14px}.cliK b{display:block;font:700 clamp(20px,2.4vw,28px)/1.1 "Nunito Sans";white-space:nowrap}.cliK span{font:400 13.5px Jost;color:var(--muted)}.cliK i{display:block;font:400 12.5px Jost;color:var(--muted);font-style:normal;margin-top:3px;opacity:.85}.cliK .deb b{color:#ffb4a8}
+.mas{position:relative}.mas summary{list-style:none;cursor:pointer}.mas summary::-webkit-details-marker{display:none}.btnlike{border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:500 14px Jost}.mas[open]>div{position:absolute;right:0;top:calc(100% + 6px);z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin:0;flex-direction:column;align-items:stretch;min-width:220px;box-shadow:0 10px 30px #0008}
+.tipo{display:inline-block;font:500 11.5px Jost;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:2px;border:1px solid var(--line);color:var(--muted)}.tipo.est{border-color:var(--or);color:var(--or)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;background:transparent;padding:7px 12px}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--or);color:var(--orink);font-weight:600}
+.cbar{height:3px;background:var(--line);border-radius:2px;margin-top:4px;min-width:70px}.cbar i{display:block;height:100%;background:#9fd39a;border-radius:2px}
+.cartools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cartools .sp{flex:1}
 table.cli tr.open td{border-bottom:0;color:var(--or)}.clrow>td{background:var(--bg);padding:14px}
 @media(max-width:1200px){.docgrid{grid-template-columns:minmax(0,1fr)}.pdwrap{position:static}}
 @media(max-width:700px){.cliK{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -162,7 +168,7 @@ table.cli tr.open td{border-bottom:0;color:var(--or)}.clrow>td{background:var(--
     <p id="saveSt">Guardando en este navegador</p>
   </div>
   <nav class="tabs" aria-label="Pasos">
-    <a href="#pedido"><i>1</i>Pedido</a><a href="#corte"><i>2</i>Placas</a><a href="#presupuesto"><i>3</i>Presupuesto</a><a href="#clientes"><i>4</i>Clientes</a><a href="#ajustes" class="cfg">Ajustes</a>
+    <a href="#pedido"><i>1</i>Pedido</a><a href="#corte"><i>2</i>Placas</a><a href="#presupuesto"><i>3</i>Presupuesto</a><a href="#clientes"><i>4</i>Cartera</a><a href="#ajustes" class="cfg">Ajustes</a>
   </nav>
 </header>
 <div class="kpis" id="kpis"></div>
@@ -181,11 +187,13 @@ table.cli tr.open td{border-bottom:0;color:var(--or)}.clrow>td{background:var(--
 </section>
 <section class="view" id="v-corte"><div id="placas"></div></section>
 <section class="view" id="v-presupuesto"><div id="pres"></div></section>
-<section class="view" id="v-clientes"><div class="panel"><h2>Clientes</h2><p class="sub" id="cliNota">Cuánto gasta cada cliente y cuántos m² de placa y de laca viene consumiendo.</p>
+<section class="view" id="v-clientes"><div class="panel"><h2>Cartera de clientes</h2><p class="sub" id="cliNota">Todos los clientes, particulares y estudios de arquitectura: lo aprobado, lo que abonaron y lo que falta cobrar.</p>
   <div class="cliK" id="cliK"></div>
-  <div class="row" style="margin-top:0"><input id="cliQ" type="search" placeholder="Buscar cliente o teléfono" aria-label="Buscar cliente" style="max-width:320px">
-   <label class="row" style="margin:0;font:400 14px Jost;color:var(--muted)">Contar<select id="cliCuenta" style="width:auto"><option value="aprobado">solo aprobados</option><option value="todos">todos los presupuestos</option></select></label>
-   <button data-clnew="1">+ Cliente</button><button data-csvp="1">Planilla de presupuestos</button><button data-csvc="1">Planilla de clientes</button><button data-bk="1">Copia de seguridad</button><label class="filebtn">Restaurar copia<input type="file" id="bkIn" accept="application/json,.json"></label></div>
+  <div class="cartools"><div class="seg" id="cliSeg" role="group" aria-label="Tipo de cliente"></div>
+   <input id="cliQ" type="search" placeholder="Buscar cliente o teléfono" aria-label="Buscar cliente" style="max-width:220px">
+   <label class="row" style="margin:0;font:400 14px Jost;color:var(--muted)"><input type="checkbox" id="cliDeuda"> Solo con saldo pendiente</label>
+   <span class="sp"></span><button data-clnew="1">+ Cliente</button>
+   <details class="mas"><summary class="btnlike">Más ▾</summary><div class="row"><label class="col" style="font:400 13.5px Jost;color:var(--muted)">Los totales cuentan<select id="cliCuenta"><option value="aprobado">solo aprobados</option><option value="todos">todos los presupuestos</option></select></label><button data-csvp="1">Planilla de presupuestos</button><button data-csvc="1">Planilla de clientes</button><button data-bk="1">Copia de seguridad</button><label class="filebtn">Restaurar copia<input type="file" id="bkIn" accept="application/json,.json"></label></div></details></div>
   <div id="clientes" style="margin-top:14px"></div></div></section>
 <section class="view" id="v-ajustes"><div id="ajustes" class="stack2"></div></section>
 </main>
@@ -502,7 +510,7 @@ const fFecha=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?`${+m[3]
 const fmtNro=v=>{const x=parseInt(v);return isFinite(x)?String(x).padStart(3,'0'):String(v||'')};
 const pesos=v=>'$ '+Math.round(n(v)).toLocaleString('es-AR');
 function normDoc(d){d=d||{};const D=cfg.doc||{};return{nro:String(d.nro??''),fecha:d.fecha||today(),validez:String(d.validez??D.validez??'30 días'),tel:String(d.tel??''),
- items:(d.items||[]).map(x=>({d:String(x.d??''),c:String(x.c??''),v:n(x.v)})),obs:String(d.obs??D.obs??''),pago:String(d.pago??D.pago??''),m2p:String(d.m2p??''),m2l:String(d.m2l??''),presuId:String(d.presuId??'')}}
+ items:(d.items||[]).map(x=>({d:String(x.d??''),c:String(x.c??''),v:n(x.v)})),obs:String(d.obs??D.obs??''),pago:String(d.pago??D.pago??''),m2p:String(d.m2p??''),m2l:String(d.m2l??''),presuId:String(d.presuId??''),tipo:String(d.tipo??'')}}
 function nextNro(){return Math.max(n(cfg.doc?.ultimo),...Object.values(DB.presus).map(p=>parseInt(p.nro)||0))+1}
 function asignarNro(){const k=nextNro();proj.doc.nro=String(k);cfg.doc.ultimo=k;save('c');save('p');return k}
 function calcM2(){return{p:proj.piezas.reduce((a,x)=>a+x.w*x.h*x.cant,0)/1e6,placas:R.placas.reduce((a,p)=>a+p.cant*p.g.mat.largo*p.g.mat.ancho,0)/1e6}}
@@ -558,15 +566,15 @@ function printDoc(D){if(!D.items.length)return toast('Agregá al menos un ítem 
 function docPanel(){const d=proj.doc,M=calcM2();
  return`<div class="panel" style="margin-top:18px"><h2>Presupuesto para el cliente</h2><p class="sub">Escribilo a tu manera: el corrector arregla la ortografía y sale en la plantilla de Metromaderas, listo para mandar.</p>
  <div class="docgrid"><div class="doced">
-  <div class="set"><label>Presupuesto Nº${inp('pdoc|nro',d.nro,0,'',fmtNro(nextNro())+' (automático)')}</label><label>Fecha<input type="date" data-fk="pdoc|fecha" value="${esc(d.fecha)}"></label><label>Validez${inp('pdoc|validez',d.validez)}</label><label>Teléfono${inp('pdoc|tel',d.tel,0,'',findCli(proj.cliente)?.tel||'Teléfono del cliente')}</label></div>
+  <div class="set"><label>Presupuesto Nº${inp('pdoc|nro',d.nro,0,'',fmtNro(nextNro())+' (automático)')}</label><label>Fecha<input type="date" data-fk="pdoc|fecha" value="${esc(d.fecha)}"></label><label>Validez${inp('pdoc|validez',d.validez)}</label><label>Teléfono${inp('pdoc|tel',d.tel,0,'',findCli(proj.cliente)?.tel||'Teléfono del cliente')}</label><label>Tipo de cliente${(c=>c?sel(`cli|${c.id}|tipo`,tipoDe(c),TIPOS):sel('pdoc|tipo',d.tipo||'particular',TIPOS))(findCli(proj.cliente))}</label></div>
   <div class="row"><button data-docfill="1">Traer del cálculo</button><button data-add="docitems">+ Ítem</button><span class="hint" style="margin:0">Total del presupuesto: <b id="docTot" style="color:var(--or)"></b></span></div>
   ${d.items.length?etab('doc',[{k:'d',l:'Ítem',cls:'w'},{k:'c',l:'Cant.',cls:'c'},{k:'v',l:'Importe',t:'n'}],d.items):'<p class="muted">Todavía no hay ítems: traelos del cálculo, agregalos uno por uno o escribilos de corrido.</p>'}
   <details class="code"${d.items.length?'':' open'}><summary>Escribirlo de corrido</summary><p class="hint">Un ítem por renglón. El importe al final y la cantidad con "x2" se separan solos. Ej.: <i>Bajo mesada 1,20 m laqueado blanco x1 $ 450.000</i></p>
    <textarea id="libre" spellcheck="true" lang="es" rows="5" aria-label="Presupuesto escrito de corrido"></textarea><div class="row"><button data-libre="1">Pasar a la lista</button></div></details>
   <label class="col">Observaciones y/o condiciones<textarea data-fk="pdoc|obs" spellcheck="true" lang="es" rows="3">${esc(d.obs)}</textarea></label>
   <label class="col">Forma de pago<textarea data-fk="pdoc|pago" spellcheck="true" lang="es" rows="2">${esc(d.pago)}</textarea></label>
-  <div class="set" style="margin-top:12px"><label>m² de placa (para Clientes)${inp('pdoc|m2p',d.m2p,0,'',num(M.p)+' (de las piezas)')}</label><label>m² de laca (para Clientes)${inp('pdoc|m2l',d.m2l,0,'',num(R.L.m2)+' (del cálculo)')}</label></div>
-  <div class="row"><button data-lt="1">Corregir ortografía</button><button class="pri" data-pdf="1">Exportar PDF</button><button data-guardar="1">${d.presuId&&DB.presus[d.presuId]?'Actualizar en Clientes':'Guardar en Clientes'}</button><button data-copydoc="1">Copiar como texto</button></div>
+  <div class="set" style="margin-top:12px"><label>m² de placa (para la Cartera)${inp('pdoc|m2p',d.m2p,0,'',num(M.p)+' (de las piezas)')}</label><label>m² de laca (para la Cartera)${inp('pdoc|m2l',d.m2l,0,'',num(R.L.m2)+' (del cálculo)')}</label></div>
+  <div class="row"><button data-lt="1">Corregir ortografía</button><button class="pri" data-pdf="1">Exportar PDF</button><button data-guardar="1">${d.presuId&&DB.presus[d.presuId]?'Actualizar en Cartera':'Guardar en Cartera'}</button><button data-copydoc="1">Copiar como texto</button></div>
   <div id="ltRes" class="lt" aria-live="polite"></div>
   <p class="hint">Exportar PDF abre la ventana de impresión: elegí <b>Guardar como PDF</b>. El corrector usa LanguageTool por internet.</p>
  </div><div class="pdwrap"><div id="docPrev"></div></div></div></div>`}
@@ -594,39 +602,47 @@ async function corregir(){const d=proj.doc,f=[];d.items.forEach(x=>x.d.trim()&&f
 
 /* ---------- clientes ---------- */
 const DB={clientes:{},presus:{}};let PROJS={};const ESTADOS=[['enviado','Enviado'],['aprobado','Aprobado'],['rechazado','Rechazado']];
-const CL={q:'',open:new Set(),cuenta:'aprobado'};
+const CL={q:'',open:new Set(),cuenta:'aprobado',tipo:'todos',deuda:false};
+const TIPOS=[['particular','Particular'],['estudio','Estudio de arquitectura']];const tipoDe=c=>c?.tipo==='estudio'?'estudio':'particular';
+const tipoTag=c=>tipoDe(c)==='estudio'?'<span class="tipo est">Estudio</span>':'<span class="tipo">Particular</span>';
 function saveDB(){if(SRV.ok){if(ROL.admin){srvPut('clientes',DB.clientes);srvPut('presus',DB.presus)}}else{ls.set('mm_clientes',DB.clientes);ls.set('mm_presus',DB.presus)}rCliList()}
 function rCliList(){const dl=$('#cliList');if(dl)dl.innerHTML=Object.values(DB.clientes).sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>`<option value="${esc(c.nombre)}">`).join('')}
 function guardarEnClientes(){const nombre=proj.cliente.trim();if(!nombre){toast('Escribí el nombre del cliente arriba, al lado del nombre del trabajo');$('#pCli').focus();return}
  const d=proj.doc;if(!docItems(d).length)return toast('El presupuesto no tiene ítems');if(!d.nro)asignarNro();
- let c=findCli(nombre);if(!c){c={id:uid(),nombre,tel:d.tel,email:'',notas:'',alta:Date.now()};DB.clientes[c.id]=c}else if(d.tel&&!c.tel)c.tel=d.tel;
+ let c=findCli(nombre);if(!c){c={id:uid(),nombre,tipo:d.tipo==='estudio'?'estudio':'particular',tel:d.tel,email:'',notas:'',alta:Date.now()};DB.clientes[c.id]=c}else if(d.tel&&!c.tel)c.tel=d.tel;
  const M=calcM2(),D=docData(),prev=d.presuId&&DB.presus[d.presuId];
  const rec={...D,id:prev?prev.id:uid(),clienteId:c.id,projId:proj.id,m2p:d.m2p.trim()?n(d.m2p):Math.round(M.p*100)/100,m2l:d.m2l.trim()?n(d.m2l):Math.round(R.L.m2*100)/100,
   m2placas:Math.round(M.placas*100)/100,placas:R.placas.map(p=>({mat:p.g.mat.nombre,cant:p.cant})),estado:prev?.estado||'enviado',abonado:n(prev?.abonado),creado:prev?.creado||Date.now(),guardado:Date.now(),mod:Date.now()};c.mod=Date.now();
- DB.presus[rec.id]=rec;d.presuId=rec.id;proj.ejemplo=false;save('p');saveDB();rPres();rClientes();toast(prev?'Actualizado en Clientes':'Guardado en Clientes')}
+ DB.presus[rec.id]=rec;d.presuId=rec.id;proj.ejemplo=false;save('p');saveDB();rPres();rClientes();toast(prev?'Actualizado en la Cartera':'Guardado en la Cartera')}
 function cliStats(cid){const ps=Object.values(DB.presus).filter(p=>p.clienteId===cid).sort((a,b)=>(b.guardado||0)-(a.guardado||0)),cu=CL.cuenta==='todos'?ps:ps.filter(p=>p.estado==='aprobado'),s=k=>cu.reduce((t,p)=>t+n(p[k]),0);
  const abon=ps.reduce((t,p)=>t+n(p.abonado),0),saldo=ps.filter(p=>p.estado==='aprobado').reduce((t,p)=>t+Math.max(0,n(p.total)-n(p.abonado)),0);
- return{ps,n:ps.length,gasto:s('total'),pres:ps.reduce((t,p)=>t+n(p.total),0),m2p:s('m2p'),m2l:s('m2l'),abon,saldo,ult:ps[0]?.guardado||0}}
+ const apr=ps.filter(p=>p.estado==='aprobado').reduce((t,p)=>t+n(p.total),0);
+ return{ps,n:ps.length,apr,gasto:s('total'),pres:ps.reduce((t,p)=>t+n(p.total),0),m2p:s('m2p'),m2l:s('m2l'),abon,saldo,ult:ps[0]?.guardado||0}}
 const saldoDe=p=>n(p.total)-n(p.abonado);
 const saldoHtml=v=>`<span class="saldo${v<=0?' ok':''}">${v<=0?'Pagado':money(v)}</span>`;
-function rClientes(){const el=$('#clientes');if(!el)return;const all=Object.values(DB.clientes),S=all.map(c=>[c,cliStats(c.id)]),tot=k=>S.reduce((a,[,s])=>a+s[k],0);
- const lab=CL.cuenta==='todos'?'presupuestado':'aprobado';
- $('#cliK').innerHTML=`<div><b>${all.length}</b><span>clientes</span></div><div><b>${Object.keys(DB.presus).length}</b><span>presupuestos</span></div><div><b>${money(tot('gasto'))}</b><span>${lab}</span></div><div><b>${money(tot('abon'))}</b><span>abonado</span></div><div><b>${money(tot('saldo'))}</b><span>falta cobrar (aprobados)</span></div><div><b>${num(tot('m2p'))} m²</b><span>de placa ${lab}s</span></div><div><b>${num(tot('m2l'))} m²</b><span>de laca ${lab}s</span></div>`;
- const q=CL.q.trim().toLowerCase(),rows=S.filter(([c])=>!q||(c.nombre+' '+c.tel+' '+(c.email||'')).toLowerCase().includes(q)).sort((a,b)=>b[1].gasto-a[1].gasto||b[1].ult-a[1].ult);
- if(!all.length){el.innerHTML='<div class="empty">Todavía no hay clientes. Se suman solos al tocar <b>Guardar en Clientes</b> en un presupuesto, o con <b>+ Cliente</b>.</div>';return}
+function rClientes(){const el=$('#clientes');if(!el)return;const all=Object.values(DB.clientes),S0=all.map(c=>[c,cliStats(c.id)]);
+ const lab=CL.cuenta==='todos'?'presupuestado':'aprobado',sum=(L,k)=>L.reduce((a,[,s])=>a+s[k],0),P=S0.filter(([c])=>tipoDe(c)==='particular'),E=S0.filter(([c])=>tipoDe(c)==='estudio');
+ const split=k=>`<i>Particulares ${k==='n'?P.length:money(sum(P,k))} · Estudios ${k==='n'?E.length:money(sum(E,k))}</i>`,cob=sum(S0,'apr')?Math.round(sum(S0,'abon')/sum(S0,'apr')*100):0;
+ $('#cliK').innerHTML=`<div><b>${all.length}</b><span>clientes</span>${split('n')}</div><div><b>${money(sum(S0,'gasto'))}</b><span>${lab}</span>${split('gasto')}</div><div><b>${money(sum(S0,'abon'))}</b><span>abonado</span><i>${cob} % de lo aprobado</i></div>`+
+  `<div class="deb"><b>${money(sum(S0,'saldo'))}</b><span>falta cobrar (aprobados)</span>${split('saldo')}</div><div><b>${num(sum(S0,'m2p'))} m²</b><span>de placa ${lab}s</span></div><div><b>${num(sum(S0,'m2l'))} m²</b><span>de laca ${lab}s</span></div>`;
+ $('#cliSeg').innerHTML=[['todos','Todos',all.length],['particular','Particulares',P.length],['estudio','Estudios',E.length]].map(([k,l,c])=>`<button data-cltipo="${k}" class="${CL.tipo===k?'on':''}" aria-pressed="${CL.tipo===k}">${l} <small>${c}</small></button>`).join('');
+ const S=S0.filter(([c,s])=>(CL.tipo==='todos'||tipoDe(c)===CL.tipo)&&(!CL.deuda||s.saldo>0));
+ const q=CL.q.trim().toLowerCase(),rows=S.filter(([c])=>!q||(c.nombre+' '+c.tel+' '+(c.email||'')).toLowerCase().includes(q)).sort((a,b)=>CL.deuda?b[1].saldo-a[1].saldo:b[1].gasto-a[1].gasto||b[1].ult-a[1].ult);
+ if(all.length&&!rows.length){el.innerHTML='<div class="empty">Ningún cliente con ese filtro.</div>';return}
+ if(!all.length){el.innerHTML='<div class="empty">Todavía no hay clientes. Se suman solos al tocar <b>Guardar en Cartera</b> en un presupuesto, o con <b>+ Cliente</b>.</div>';return}
  el.innerHTML=`<div class="scroll"><table class="cli"><thead><tr><th>Cliente</th><th>Teléfono</th><th class="num">Presup.</th><th class="num">Gastó (${lab})</th><th class="num">Abonado</th><th class="num">Falta cobrar</th><th class="num">m² placa</th><th class="num">m² laca</th><th>Último</th><th></th></tr></thead><tbody>${rows.map(([c,s])=>{const op=CL.open.has(c.id);
-  return`<tr class="${op?'open':''}"><td><b>${esc(c.nombre)}</b></td><td>${esc(c.tel)}</td><td class="num">${s.n}</td><td class="num">${money(s.gasto)}</td><td class="num">${money(s.abon)}</td><td class="num">${s.saldo>0?saldoHtml(s.saldo):''}</td><td class="num">${num(s.m2p)}</td><td class="num">${num(s.m2l)}</td><td>${s.ult?new Date(s.ult).toLocaleDateString('es-AR'):''}</td><td><button data-clop="${c.id}" aria-expanded="${op}">${op?'Cerrar':'Ver'}</button></td></tr>
-  ${op?`<tr class="clrow"><td colspan="10"><div class="set"><label>Nombre${inp(`cli|${c.id}|nombre`,c.nombre)}</label><label>Teléfono${inp(`cli|${c.id}|tel`,c.tel)}</label><label>Email${inp(`cli|${c.id}|email`,c.email||'')}</label><label>Notas${inp(`cli|${c.id}|notas`,c.notas||'')}</label></div>
+  return`<tr class="${op?'open':''}"><td><b>${esc(c.nombre)}</b>${tipoTag(c)}</td><td>${esc(c.tel)}</td><td class="num">${s.n}</td><td class="num">${money(s.gasto)}</td><td class="num">${money(s.abon)}${s.apr?`<div class="cbar" title="${Math.min(100,Math.round(s.abon/s.apr*100))} % cobrado"><i style="width:${Math.min(100,s.abon/s.apr*100)}%"></i></div>`:''}</td><td class="num">${s.saldo>0?saldoHtml(s.saldo):''}</td><td class="num">${num(s.m2p)}</td><td class="num">${num(s.m2l)}</td><td>${s.ult?new Date(s.ult).toLocaleDateString('es-AR'):''}</td><td><button data-clop="${c.id}" aria-expanded="${op}">${op?'Cerrar':'Ver'}</button></td></tr>
+  ${op?`<tr class="clrow"><td colspan="10"><div class="set"><label>Nombre${inp(`cli|${c.id}|nombre`,c.nombre)}</label><label>Tipo${sel(`cli|${c.id}|tipo`,tipoDe(c),TIPOS)}</label><label>Teléfono${inp(`cli|${c.id}|tel`,c.tel)}</label><label>Email${inp(`cli|${c.id}|email`,c.email||'')}</label><label>Notas${inp(`cli|${c.id}|notas`,c.notas||'')}</label></div>
    ${s.ps.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Nº</th><th>Fecha</th><th>Proyecto</th><th class="num">Total</th><th class="num">Abonado</th><th class="num">Falta cobrar</th><th class="num">m² placa</th><th class="num">m² laca</th><th>Estado</th><th></th></tr></thead><tbody>${s.ps.map(p=>`<tr><td>${esc(fmtNro(p.nro))}</td><td>${esc(fFecha(p.fecha))}</td><td>${esc(p.proyecto)}</td><td class="num">${money(p.total)}</td><td class="num pagos">${inp(`pre|${p.id}|abonado`,n(p.abonado),1,'','0')}</td><td class="num">${saldoHtml(saldoDe(p))}</td><td class="num">${num(p.m2p)}</td><td class="num">${num(p.m2l)}</td><td>${sel(`pre|${p.id}|estado`,p.estado,ESTADOS)}</td><td style="white-space:nowrap"><button data-prepdf="${p.id}">PDF</button> <button data-preopen="${p.id}">Abrir</button> <button class="x" data-predel="${p.id}" aria-label="Borrar presupuesto ${esc(fmtNro(p.nro))}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Sin presupuestos guardados.</p>'}
    <div class="row"><button class="x" data-cldel="${c.id}">Borrar cliente</button></div></td></tr>`:''}`}).join('')}</tbody></table></div>`}
 const csvCell=v=>{const s=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 const csv=rows=>'﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
 function dlFile(name,text,type='text/plain'){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
-function exportPresus(){const c=id=>DB.clientes[id]?.nombre||'';dlFile(`presupuestos_metromaderas_${today()}.csv`,csv([['Nº','Fecha','Cliente','Teléfono','Proyecto','Estado','Total','Abonado','Falta cobrar','m² placa','m² laca','m² placas compradas','Placas'],
- ...Object.values(DB.presus).sort((a,b)=>(parseInt(a.nro)||0)-(parseInt(b.nro)||0)).map(p=>[fmtNro(p.nro),fFecha(p.fecha),c(p.clienteId),p.tel,p.proyecto,p.estado,n(p.total),n(p.abonado),saldoDe(p),n(p.m2p),n(p.m2l),n(p.m2placas),(p.placas||[]).map(x=>x.cant+' '+x.mat).join(' + ')])]),'text/csv')}
+function exportPresus(){const c=id=>DB.clientes[id]?.nombre||'',ti=id=>DB.clientes[id]?(tipoDe(DB.clientes[id])==='estudio'?'Estudio':'Particular'):'';dlFile(`presupuestos_metromaderas_${today()}.csv`,csv([['Nº','Fecha','Cliente','Tipo','Teléfono','Proyecto','Estado','Total','Abonado','Falta cobrar','m² placa','m² laca','m² placas compradas','Placas'],
+ ...Object.values(DB.presus).sort((a,b)=>(parseInt(a.nro)||0)-(parseInt(b.nro)||0)).map(p=>[fmtNro(p.nro),fFecha(p.fecha),c(p.clienteId),ti(p.clienteId),p.tel,p.proyecto,p.estado,n(p.total),n(p.abonado),saldoDe(p),n(p.m2p),n(p.m2l),n(p.m2placas),(p.placas||[]).map(x=>x.cant+' '+x.mat).join(' + ')])]),'text/csv')}
 function exportClientes(){const S=Object.values(DB.clientes).map(c=>{const ps=Object.values(DB.presus).filter(p=>p.clienteId===c.id),ap=ps.filter(p=>p.estado==='aprobado'),s=(a,k)=>a.reduce((t,p)=>t+n(p[k]),0);
-  return[c.nombre,c.tel,c.email||'',ps.length,ap.length,s(ps,'total'),s(ap,'total'),s(ps,'abonado'),ap.reduce((t,p)=>t+Math.max(0,saldoDe(p)),0),s(ap,'m2p'),s(ap,'m2l'),c.notas||'']});
- dlFile(`clientes_metromaderas_${today()}.csv`,csv([['Cliente','Teléfono','Email','Presupuestos','Aprobados','Total presupuestado','Total aprobado','Abonado','Falta cobrar','m² placa aprobados','m² laca aprobados','Notas'],...S]),'text/csv')}
+  return[c.nombre,tipoDe(c)==='estudio'?'Estudio de arquitectura':'Particular',c.tel,c.email||'',ps.length,ap.length,s(ps,'total'),s(ap,'total'),s(ps,'abonado'),ap.reduce((t,p)=>t+Math.max(0,saldoDe(p)),0),s(ap,'m2p'),s(ap,'m2l'),c.notas||'']});
+ dlFile(`clientes_metromaderas_${today()}.csv`,csv([['Cliente','Tipo','Teléfono','Email','Presupuestos','Aprobados','Total presupuestado','Total aprobado','Abonado','Falta cobrar','m² placa aprobados','m² laca aprobados','Notas'],...S]),'text/csv')}
 function backup(){dlFile(`metromaderas_copia_${today()}.json`,JSON.stringify({version:1,fecha:Date.now(),cfg,proyectos:PROJS,clientes:DB.clientes,presupuestos:DB.presus},null,1),'application/json')}
 async function restore(file){try{const B=JSON.parse(await file.text());if(!B||B.version!==1)throw 0;
  if(!confirm('¿Reemplazar los ajustes, trabajos, clientes y presupuestos por los de la copia? Lo que no esté en la copia se pierde.'))return;
@@ -737,8 +753,9 @@ function setFrom(el){const fk=el.dataset.fk,[o,k,kind]=target(fk);if(!o)return;
  else{let v=el.type==='checkbox'?el.checked:el.dataset.t==='n'?n(el.value):el.value;if(fk.startsWith('puentes|on'))v=!!el.value;if(k==='cant'&&fk.startsWith('piezas'))v=Math.max(1,Math.round(v));o[k]=v}
  if(kind==='db'){o.mod=Date.now();saveDB();return}if(kind==='p')proj.ejemplo=false;save(kind)}
 document.addEventListener('input',e=>{const el=e.target;if(el.id==='cliQ'){CL.q=el.value;rClientes();return}if(el.id==='catQ'){CAT.q=el.value;rCat();return}if(!el.dataset?.fk)return;setFrom(el);if(/^(doc|pdoc)\|/.test(el.dataset.fk)){rDocPrev();return}if(/^(cli|pre|dcfg)\|/.test(el.dataset.fk))return;if(el.type!=='checkbox'&&el.tagName!=='SELECT'){compute();rKpis()}});
-document.addEventListener('change',e=>{const el=e.target;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(el.id==='cliCuenta'){CL.cuenta=el.value;rClientes();return}if(el.id==='catMarca'||el.id==='catEsp'){CAT[el.id==='catMarca'?'marca':'esp']=el.value;rCat();return}if(el.id==='catStock'){CAT.stock=el.checked;rCat();return}if(el.id==='exH'){const h=cfg.herrajes[+el.value];if(h){proj.extras.push({desc:(h.marca?h.marca+' ':'')+h.nombre,monto:0});proj.ejemplo=false;save('p');renderAll()}return}if(el.id==='catQ')return;if(el.id==='bkIn'){if(el.files[0])restore(el.files[0]);el.value='';return}if(!el.dataset?.fk)return;setFrom(el);
+document.addEventListener('change',e=>{const el=e.target;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(el.id==='cliCuenta'){CL.cuenta=el.value;rClientes();return}if(el.id==='cliDeuda'){CL.deuda=el.checked;rClientes();return}if(el.id==='catMarca'||el.id==='catEsp'){CAT[el.id==='catMarca'?'marca':'esp']=el.value;rCat();return}if(el.id==='catStock'){CAT.stock=el.checked;rCat();return}if(el.id==='exH'){const h=cfg.herrajes[+el.value];if(h){proj.extras.push({desc:(h.marca?h.marca+' ':'')+h.nombre,monto:0});proj.ejemplo=false;save('p');renderAll()}return}if(el.id==='catQ')return;if(el.id==='bkIn'){if(el.files[0])restore(el.files[0]);el.value='';return}if(!el.dataset?.fk)return;setFrom(el);
  if(/^(doc|pdoc|dcfg)\|/.test(el.dataset.fk)){if(el.dataset.fk==='pdoc|fecha')rDocPrev();return}if(/^(cli|pre)\|/.test(el.dataset.fk)){if(el.tagName==='SELECT'||el.dataset.fk.endsWith('|nombre')||el.dataset.fk.endsWith('|abonado'))rClientes();return}setTimeout(()=>renderAll(true),0)});
+document.addEventListener('click',e=>{document.querySelectorAll('details.mas[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.id==='catBox'){CAT.open=d.open;rCat();return}if(!d.dataset)return;if(d.dataset.sec)d.open?openSec.add(d.dataset.sec):openSec.delete(d.dataset.sec);
  if(d.dataset.code&&d.open){const P=R.progs.find(p=>p.key===d.dataset.code),c=d.querySelector('code');if(P&&c&&!c.textContent)c.textContent=P.S.prog.code}},true);
 function dlCode(name,text){dlFile(name,text)}
@@ -763,8 +780,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.pdf){if(!proj.doc.nro)asignarNro();rPres();printDoc(docData());return}
  if(d.guardar){guardarEnClientes();return}
  if(d.copydoc){try{await navigator.clipboard.writeText(docText());toast('Copiado: pegalo en WhatsApp o en un mail')}catch(err){toast('No se pudo copiar')}return}
+ if(d.cltipo){CL.tipo=d.cltipo;rClientes();return}
  if(d.clop){CL.open.has(d.clop)?CL.open.delete(d.clop):CL.open.add(d.clop);rClientes();return}
- if(d.clnew){const nombre=window.prompt('Nombre del cliente');if(!nombre?.trim())return;if(findCli(nombre))return toast('Ya existe ese cliente');const c={id:uid(),nombre:nombre.trim(),tel:'',email:'',notas:'',alta:Date.now()};DB.clientes[c.id]=c;CL.open.add(c.id);saveDB();rClientes();return}
+ if(d.clnew){const nombre=window.prompt('Nombre del cliente');if(!nombre?.trim())return;if(findCli(nombre))return toast('Ya existe ese cliente');const c={id:uid(),nombre:nombre.trim(),tipo:CL.tipo==='estudio'?'estudio':'particular',tel:'',email:'',notas:'',alta:Date.now()};DB.clientes[c.id]=c;CL.open.add(c.id);saveDB();rClientes();return}
  if(d.cldel){const c=DB.clientes[d.cldel],k=Object.values(DB.presus).filter(p=>p.clienteId===d.cldel);if(!confirm(`¿Borrar a ${c.nombre}${k.length?` y sus ${k.length} presupuestos`:''}?`))return;k.forEach(p=>{delete DB.presus[p.id];BORR.presus.push(p.id)});delete DB.clientes[d.cldel];BORR.clientes.push(d.cldel);saveDB();rClientes();return}
  if(d.predel){const p=DB.presus[d.predel];if(!confirm(`¿Borrar el presupuesto Nº ${fmtNro(p.nro)}?`))return;delete DB.presus[d.predel];BORR.presus.push(d.predel);saveDB();rClientes();rPres();return}
  if(d.prepdf){printDoc(DB.presus[d.prepdf]);return}

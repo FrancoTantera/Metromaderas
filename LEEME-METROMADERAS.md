@@ -6,13 +6,16 @@ versión 0.4.2, con lo del taller agregado encima.
 ## Las dos pestañas
 
 - **Administración** (`http://localhost:8000/admin`): pedido y piezas, placas a comprar, presupuesto,
-  **Clientes** y ajustes (placas, laca, herrajes, textos del presupuesto).
+  **Cartera** de clientes y ajustes (placas, laca, herrajes, textos del presupuesto).
   - *Pedido*: las piezas y los **extras** (herrajes, flete, colocación; se suman al presupuesto). El botón
     **⟳ Actualizar** guarda, trae lo que cargaron las otras PCs y recalcula placas y presupuesto (además lo
     hace solo cada 20 segundos cuando nadie está escribiendo).
   - *Mesa del router* (Ajustes → Placas y precios): con la medida cargada, una placa más grande que la mesa
     sale en rojo en Pedido, Placas y Ajustes.
-  - *Clientes*: en cada presupuesto se anota cuánto **abonaron** y se ve cuánto falta cobrar.
+  - *Cartera* (pestaña 4): todos los clientes, marcados como **Particular** o **Estudio** de arquitectura
+    (se elige en la ficha del cliente o en Presupuesto → «Tipo de cliente»). Arriba, lo aprobado, lo abonado
+    y lo que falta cobrar, separado entre particulares y estudios; se filtra por tipo y «Solo con saldo
+    pendiente». En cada presupuesto se anota cuánto **abonaron**. Planillas y copias están en «Más».
   - *Precio de la placa* (Presupuesto → «Placa: se cobra»): por defecto **hasta el corte**: un corte recto
     pasando la última pieza; el retazo rectangular que queda del otro lado no se cobra (si es más chico que el
     «retazo mínimo», se cobra la placa entera). Las piezas se acomodan juntas hacia un lado para que el retazo
@@ -20,14 +23,14 @@ versión 0.4.2, con lo del taller agregado encima.
   - *Presupuesto para el cliente*: los ítems se traen del cálculo, se cargan a mano o se escriben de
     corrido. **Corregir ortografía** los arregla (usa LanguageTool por internet) y **Exportar PDF**
     los pone en la plantilla de Metromaderas (en la ventana de impresión: *Guardar como PDF*).
-  - *Guardar en Clientes* suma el presupuesto a la ficha del cliente: cuánto gastó y cuántos m² de
+  - *Guardar en Cartera* suma el presupuesto a la ficha del cliente: cuánto gastó y cuántos m² de
     placa y de laca lleva consumidos. Se exporta a planilla (CSV para Excel) y a copia de seguridad.
   - Todo se guarda en esta PC, en `working-files\metromaderas`. Conviene copiar esa carpeta (o bajar
     la copia de seguridad) cada tanto.
   - **Usuarios** (portada de entrada): la app abre con una portada que pide usuario y contraseña, tanto
     en Administración como en Diseño CNC. La primera vez pide crear el usuario de administración; los
     demás se crean en Ajustes → Usuarios. Hay dos roles: **Administración** (ve todo) y **Taller** (ve
-    Pedido, Placas, Ajustes sin precios y Diseño CNC; Presupuesto 🔒 y Clientes 🔒 piden entrar con un
+    Pedido, Placas, Ajustes sin precios y Diseño CNC; Presupuesto 🔒 y Cartera 🔒 piden entrar con un
     usuario de administración). La sesión dura 12 horas o hasta «Salir», arriba a la derecha.
     En la PC del taller los usuarios valen para todas las computadoras que entran a ella. Si se olvidan
     todas las contraseñas, se borra `working-files\metromaderas\usuarios.json` y la app pide crear uno nuevo.
@@ -39,6 +42,10 @@ versión 0.4.2, con lo del taller agregado encima.
     `Iniciar Lamina Metromaderas - red del taller (Windows).bat`: muestra la dirección
     (`http://192.168.x.x:8000/admin`) que se escribe en las otras. Windows puede preguntar por el
     firewall: permití el acceso en redes privadas.
+  - **Se actualiza solo**: los dos arrancadores, al abrirse, se fijan en GitHub si hay una versión nueva
+    y la copian encima (`actualizar-metromaderas.ps1`). No tocan `working-files` (clientes, presupuestos,
+    trabajos) ni los propios `.bat`. Sin internet arranca con la versión que ya está. Para tomar un cambio:
+    cerrar la ventana negra y volver a abrir el arrancador; las otras PCs sólo recargan la página.
 - **Diseño CNC** (`http://localhost:8000`): Lamina, con el **Mueble paramétrico** en *Technique*:
   medidas, fondo, techo, zócalo, divisiones, estantes, puertas y unión tarugo, minifix, confirmat o
   **Genifix** (todo de cara, sin agujeros de canto).
