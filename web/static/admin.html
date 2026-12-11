@@ -174,6 +174,15 @@ table.cli tr.open td{border-bottom:0;color:var(--or)}.clrow>td{background:var(--
 .ley span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ley b{font-weight:600;font-variant-numeric:tabular-nums}.ley small{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .ley li.off{opacity:.45}.ley li.off span{text-decoration:line-through}.ley li.off i{background:transparent!important;border:1.5px solid var(--muted)}.ley li.cero{opacity:.5}
 .dona .vacio{margin:6px 0 0;font-size:13px}
+.dona svg{cursor:zoom-in}.dona svg:focus-visible{outline:2px solid var(--or);outline-offset:4px;border-radius:50%}
+.dona h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ver3{font:500 12.5px Jost;color:var(--muted);opacity:0;transition:opacity .2s}.dona:hover .ver3{opacity:1;color:var(--or)}
+.ov3{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:rgb(0 0 0/0)}
+.m3{position:relative;width:min(1100px,100%);max-height:calc(100vh - 48px);overflow:auto;background:radial-gradient(70% 60% at 35% 45%,#3d3a37,#232221 70%);border:1px solid #555;border-radius:16px;padding:22px 26px;box-shadow:0 30px 80px rgb(0 0 0/.6)}
+.m3 h2{margin:0}.m3 .x3{position:absolute;right:14px;top:14px;width:38px;height:38px;padding:0;font-size:16px}
+.b3{display:flex;align-items:center;gap:18px;margin-top:8px}.b3 canvas{flex:none;cursor:grab;touch-action:none}.b3 canvas:active{cursor:grabbing}
+.i3{flex:1;min-width:240px}.v3{font:800 34px/1.1 "Nunito Sans";font-variant-numeric:tabular-nums}.l3{color:var(--muted);margin:4px 0 16px;min-height:1.4em}
+@media(max-width:760px){.b3{flex-direction:column;align-items:stretch}}
+
 @media(max-width:520px){.dwrap{grid-template-columns:1fr;justify-items:center}}
 .gform{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.gform label{display:flex;flex-direction:column;gap:4px;font:400 13.5px Jost;color:var(--muted)}.gform label.w{flex:1;min-width:220px}.gform input,.gform select{min-width:140px}
 @media print{@page{size:210mm 373.33mm;margin:0}html,body{background:#fff!important;margin:0}body>*:not(#printDoc){display:none!important}#printDoc{display:block}#printDoc .pd{--u:calc(210mm / 576)}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
@@ -552,15 +561,15 @@ function resumenDatos(){const P=periodo(),en=t=>t>=P.a&&t<P.b,ps=Object.values(D
  return{P,per,apr,gs,cobrado,gastos,ventas,part:tipo('particular'),est:tipo('estudio'),env:cuenta('enviado'),apro:apr.length,rech:cuenta('rechazado'),abonAp,saldoAp:Math.max(0,ventas-abonAp),dest,sinDet}}
 const pct=(v,t)=>t?Math.round(v/t*100)+' %':'–';
 // Torta (dona) interactiva: al pasar por una porción se separa y el centro muestra su valor; tocar la leyenda la saca
-function dona(id,titulo,sub,items,centro,fmt=money){
+function dona(id,titulo,sub,items,centro,fmt=money){DONAS[id]={titulo,items,centro,fmt,periodo:periodo().lab};
  const vis=items.filter(x=>x.v>0&&!RS.oc.has(id+'|'+x.k)),tot=vis.reduce((a,x)=>a+x.v,0),R1=84,R0=56;let a=-Math.PI/2,paths='';
  const pt=(r,t)=>`${(r*Math.cos(t)).toFixed(2)} ${(r*Math.sin(t)).toFixed(2)}`;
  if(vis.length===1)paths=`<g class="sl" data-k="${vis[0].k}"><circle r="${(R0+R1)/2}" fill="none" stroke="${vis[0].c}" stroke-width="${R1-R0}"/></g>`;
  else for(const x of vis){const da=x.v/tot*Math.PI*2,b=a+da,m=a+da/2,big=da>Math.PI?1:0;
   paths+=`<g class="sl" data-k="${x.k}" style="--dx:${(Math.cos(m)*7).toFixed(2)}px;--dy:${(Math.sin(m)*7).toFixed(2)}px"><path d="M${pt(R1,a)}A${R1} ${R1} 0 ${big} 1 ${pt(R1,b)}L${pt(R0,b)}A${R0} ${R0} 0 ${big} 0 ${pt(R0,a)}Z" fill="${x.c}"/></g>`;a=b}
  const vacio=!tot?`<circle r="${(R0+R1)/2}" fill="none" stroke="var(--line)" stroke-width="${R1-R0}"/>`:'';
- return`<div class="dona" data-dona="${id}" data-c0="${esc(centro[0])}" data-c1="${esc(centro[1])}"><h3>${titulo}</h3><p class="sub">${sub}</p>
-  <div class="dwrap"><svg viewBox="-100 -100 200 200" role="img" aria-label="${esc(titulo)}">${vacio}<g class="sls">${paths}</g>
+ return`<div class="dona" data-dona="${id}" data-c0="${esc(centro[0])}" data-c1="${esc(centro[1])}"><h3>${titulo}<span class="ver3">⤢ Ver en 3D</span></h3><p class="sub">${sub}</p>
+  <div class="dwrap"><svg viewBox="-100 -100 200 200" role="button" tabindex="0" aria-label="${esc(titulo)}: abrir en 3D">${vacio}<g class="sls">${paths}</g>
    <text class="cv" y="2">${esc(centro[0])}</text><text class="cl" y="22">${esc(centro[1])}</text></svg>
   <ul class="ley">${items.map(x=>{const off=RS.oc.has(id+'|'+x.k);return`<li data-k="${x.k}" class="${off?'off':''}${x.v>0?'':' cero'}" role="button" tabindex="0" aria-pressed="${!off}" title="${off?'Mostrar':'Ocultar'} en la torta"><i style="background:${x.c}"></i><span>${esc(x.l)}</span><b>${fmt(x.v)}</b><small>${off||!tot?'':pct(x.v,tot)}</small></li>`}).join('')}</ul></div>
   ${tot?'':'<p class="muted vacio">Sin datos en este período.</p>'}</div>`}
@@ -588,12 +597,70 @@ function rResumen(){const el=$('#resumen');if(!el||!$('#v-resumen').classList.co
    <label class="w">Detalle<input id="gDet" value="${esc(RS.g.detalle)}" placeholder="Ej.: 4 placas MDF 18 en San Francisco"></label><label>Monto<input id="gMonto" inputmode="decimal" value="${esc(RS.g.monto)}" placeholder="0"></label><button class="pri" data-gadd="1">+ Gasto</button></div>
   ${D.gs.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Fecha</th><th>Rubro</th><th>Detalle</th><th class="num">Monto</th><th></th></tr></thead><tbody>${D.gs.map(g=>`<tr><td>${esc(fFecha(g.fecha))}</td><td>${esc((RUBROS.find(r=>r[0]===g.rubro)||RUBROS[6])[1])}</td><td>${esc(g.detalle)}</td><td class="num">${money(n(g.monto))}</td><td><button class="x" data-gdel="${g.id}" aria-label="Borrar gasto">✕</button></td></tr>`).join('')}<tr class="tot"><td colspan="3">Total del período</td><td class="num">${money(D.gastos)}</td><td></td></tr></tbody></table></div>`:'<p class="muted">No hay gastos cargados en este período.</p>'}</div>`;
  el.querySelectorAll('.dona').forEach(enlazarDona)}
+/* ---------- torta 3D: al tocar una torta del Resumen se abre grande, con volumen; se gira arrastrando ---------- */
+const DONAS={};
+function abrir3D(id,desde){const D=DONAS[id];if(!D)return;const it=D.items.filter(x=>x.v>0&&!RS.oc.has(id+'|'+x.k));if(!it.length)return toast('Esta torta no tiene datos en el período');
+ const tot=it.reduce((a,x)=>a+x.v,0);let a=0;const sl=it.map(x=>{const da=x.v/tot*Math.PI*2,o={...x,a0:a,a1:a+da,p:x.v/tot};a+=da;return o});
+ const ov=document.createElement('div');ov.className='ov3';ov.innerHTML=`<div class="m3" role="dialog" aria-modal="true" aria-label="${esc(D.titulo)} en 3D">
+  <button class="x3" aria-label="Cerrar">✕</button><div class="t3"><h2>${esc(D.titulo)}</h2><p class="sub">${esc(D.periodo)} · arrastrá para girarla e inclinarla</p></div>
+  <div class="b3"><canvas></canvas><div class="i3"><div class="v3"></div><div class="l3"></div>
+   <ul class="ley">${sl.map(x=>`<li data-k="${x.k}" tabindex="0"><i style="background:${x.c}"></i><span>${esc(x.l)}</span><b>${D.fmt(x.v)}</b><small>${pct(x.v,tot)}</small></li>`).join('')}</ul></div></div></div>`;
+ document.body.appendChild(ov);const m=ov.querySelector('.m3'),cv=ov.querySelector('canvas'),cx=cv.getContext('2d'),v3=ov.querySelector('.v3'),l3=ov.querySelector('.l3');
+ // zoom: la ventana sale desde la tarjeta que se tocó
+ const r0=desde.getBoundingClientRect(),r1=m.getBoundingClientRect();
+ m.animate([{transform:`translate(${r0.left+r0.width/2-(r1.left+r1.width/2)}px,${r0.top+r0.height/2-(r1.top+r1.height/2)}px) scale(${Math.min(r0.width/r1.width,r0.height/r1.height)})`,opacity:.4},{transform:'none',opacity:1}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'});
+ ov.animate([{backgroundColor:'rgb(0 0 0/0)'},{backgroundColor:'rgb(0 0 0/.72)'}],{duration:300,fill:'forwards'});
+ const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let rot=-Math.PI/2,elev=.62,hov=null,lev={},arr=null,vivo=true,auto=!quieto,W=0,H=0;
+ const tono=(hex,f)=>{const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*f))));return`rgb(${c})`};
+ function medir(){const b={width:cv.parentElement.clientWidth},dpr=devicePixelRatio||1;   // clientWidth: no lo achica la animación del zoom
+ W=Math.max(300,Math.min(640,b.width*.58));H=Math.max(300,Math.min(innerHeight-260,W*.78));if(innerWidth<760){W=b.width;H=W*.8}
+ 
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(dpr,0,0,dpr,0,0)}
+ const info=k=>{const x=sl.find(s=>s.k===k);if(x){v3.textContent=D.fmt(x.v);l3.textContent=`${x.l} · ${pct(x.v,tot)}`}else{v3.textContent=D.centro[0];l3.textContent=D.centro[1]}
+  ov.querySelectorAll('.ley li').forEach(li=>li.classList.toggle('act',li.dataset.k===k))};
+ function cuadro(){if(!vivo)return;if(auto&&!arr)rot+=.0035;
+  for(const x of sl)lev[x.k]=(lev[x.k]||0)+((x.k===hov?1:0)-(lev[x.k]||0))*.18;
+  const S=Math.min(W*.42,H*.62),sy=Math.sin(elev),hf=Math.cos(elev),h=.26,R1=1,R0=.58,c0=W/2,c1=H/2+h*hf*S*.35;
+  const P=(r,a,z,x)=>{const e=lev[x.k]*.09,m=(x.a0+x.a1)/2,A=a+rot,ox=Math.cos(m+rot)*e,oy=Math.sin(m+rot)*e;return[c0+S*(r*Math.cos(A)+ox),c1+S*sy*(r*Math.sin(A)+oy)-S*hf*(z+lev[x.k]*.1)]};
+  const caras=[];
+  for(const x of sl){const n=Math.max(2,Math.ceil((x.a1-x.a0)/.05)),st=(x.a1-x.a0)/n;
+   for(let i=0;i<n;i++){const a=x.a0+i*st,b=a+st,md=Math.sin((a+b)/2+rot);
+    caras.push({z:md+.001,p:[P(R1,a,0,x),P(R1,b,0,x),P(R1,b,h,x),P(R1,a,h,x)],f:tono(x.c,.55+.3*Math.max(0,Math.cos((a+b)/2+rot-.6))),vis:md>-.15});   // pared de afuera
+    caras.push({z:-md-.6,p:[P(R0,a,0,x),P(R0,b,0,x),P(R0,b,h,x),P(R0,a,h,x)],f:tono(x.c,.42),vis:md<.15})}            // pared de adentro
+   for(const a of[x.a0,x.a1])caras.push({z:Math.sin(a+rot)*.9,p:[P(R0,a,0,x),P(R1,a,0,x),P(R1,a,h,x),P(R0,a,h,x)],f:tono(x.c,.5),vis:lev[x.k]>.02||sl.length===1?true:false})}
+  cx.clearRect(0,0,W,H);
+  // sombra en el piso
+  const g=cx.createRadialGradient(c0,c1+S*sy*.15,S*.2,c0,c1+S*sy*.15,S*1.15);g.addColorStop(0,'rgb(0 0 0/.45)');g.addColorStop(1,'rgb(0 0 0/0)');cx.fillStyle=g;cx.beginPath();cx.ellipse(c0,c1+S*sy*.12,S*1.15,S*sy*1.15+8,0,0,Math.PI*2);cx.fill();
+  caras.filter(c=>c.vis).sort((p,q)=>p.z-q.z).forEach(c=>{cx.beginPath();c.p.forEach((q,i)=>i?cx.lineTo(...q):cx.moveTo(...q));cx.closePath();cx.fillStyle=c.f;cx.fill();cx.strokeStyle=c.f;cx.lineWidth=.6;cx.stroke()});
+  // tapas de arriba, de atrás hacia adelante
+  [...sl].sort((p,q)=>Math.sin((p.a0+p.a1)/2+rot)-Math.sin((q.a0+q.a1)/2+rot)).forEach(x=>{const n=Math.max(2,Math.ceil((x.a1-x.a0)/.03));cx.beginPath();
+   for(let i=0;i<=n;i++){const q=P(R1,x.a0+(x.a1-x.a0)*i/n,h,x);i?cx.lineTo(...q):cx.moveTo(...q)}for(let i=n;i>=0;i--)cx.lineTo(...P(R0,x.a0+(x.a1-x.a0)*i/n,h,x));
+   cx.closePath();cx.fillStyle=x.k===hov?tono(x.c,1.12):x.c;cx.fill();cx.strokeStyle='#2b2b2b';cx.lineWidth=1.5;cx.stroke();
+   if(x.p>.04){const m=(x.a0+x.a1)/2,[tx,ty]=P((R0+R1)/2,m,h,x);cx.font='700 13px "Nunito Sans",system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='rgb(0 0 0/.55)';cx.fillText(pct(x.v,tot),tx+1,ty+1);cx.fillStyle='#fff';cx.fillText(pct(x.v,tot),tx,ty)}});
+  requestAnimationFrame(cuadro)}
+ // qué porción está bajo el mouse: se lleva el punto al plano de arriba de la torta
+ function cual(e){const b=cv.getBoundingClientRect(),S=Math.min(W*.42,H*.62),sy=Math.sin(elev),hf=Math.cos(elev),h=.26,c1=H/2+h*hf*S*.35;
+  const dx=(e.clientX-b.left-W/2)/S,dy=(e.clientY-b.top-c1+S*hf*h)/(S*sy),r=Math.hypot(dx,dy);if(r<.5||r>1.12)return null;
+  let a=Math.atan2(dy,dx)-rot;a=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);return sl.find(x=>a>=x.a0&&a<x.a1)?.k||null}
+ cv.addEventListener('pointerdown',e=>{arr={x:e.clientX,y:e.clientY,rot,elev};cv.setPointerCapture(e.pointerId);auto=false});
+ cv.addEventListener('pointermove',e=>{if(arr){rot=arr.rot+(e.clientX-arr.x)/140;elev=Math.max(.28,Math.min(1.25,arr.elev-(e.clientY-arr.y)/260));return}const k=cual(e);if(k!==hov){hov=k;info(k)}cv.style.cursor=k?'pointer':'grab'});
+ cv.addEventListener('pointerup',()=>{arr=null});cv.addEventListener('pointerleave',()=>{if(!arr){hov=null;info(null)}});
+ ov.querySelectorAll('.ley li').forEach(li=>{li.addEventListener('pointerenter',()=>{hov=li.dataset.k;info(hov)});li.addEventListener('pointerleave',()=>{hov=null;info(null)});li.addEventListener('focus',()=>{hov=li.dataset.k;info(hov)})});
+ const cerrar=()=>{if(!vivo)return;vivo=false;removeEventListener('keydown',tecla);removeEventListener('resize',medir);
+  const r2=desde.getBoundingClientRect(),r3=m.getBoundingClientRect();
+  m.animate([{transform:'none',opacity:1},{transform:`translate(${r2.left+r2.width/2-(r3.left+r3.width/2)}px,${r2.top+r2.height/2-(r3.top+r3.height/2)}px) scale(${Math.min(r2.width/r3.width,r2.height/r3.height)})`,opacity:0}],{duration:320,easing:'cubic-bezier(.4,0,.6,1)'}).onfinish=()=>ov.remove();
+  ov.animate([{backgroundColor:'rgb(0 0 0/.72)'},{backgroundColor:'rgb(0 0 0/0)'}],{duration:320,fill:'forwards'});desde.focus?.()};
+ const tecla=e=>{if(e.key==='Escape')cerrar()};addEventListener('keydown',tecla);addEventListener('resize',medir);
+ ov.addEventListener('click',e=>{if(e.target===ov)cerrar()});ov.querySelector('.x3').addEventListener('click',cerrar);
+ medir();info(null);ov.querySelector('.x3').focus();requestAnimationFrame(cuadro)}
 function enlazarDona(c){const id=c.dataset.dona,cv=c.querySelector('.cv'),cl=c.querySelector('.cl'),svg=c.querySelector('svg');
  const marcar=k=>{c.classList.toggle('hov',!!k);c.querySelectorAll('.sl,.ley li').forEach(e=>e.classList.toggle('act',e.dataset.k===k));
   const li=k&&c.querySelector(`.ley li[data-k="${k}"]`);if(li&&!li.classList.contains('off')&&!li.classList.contains('cero')){cv.textContent=li.querySelector('b').textContent;cl.textContent=`${li.querySelector('span').textContent} · ${li.querySelector('small').textContent}`}else{cv.textContent=c.dataset.c0;cl.textContent=c.dataset.c1}};
  c.addEventListener('pointerover',e=>{const t=e.target.closest('.sl,.ley li');marcar(t?.dataset.k||null)});c.addEventListener('pointerleave',()=>marcar(null));
  c.addEventListener('focusin',e=>{const t=e.target.closest('.ley li');if(t)marcar(t.dataset.k)});c.addEventListener('focusout',()=>marcar(null));
  const tog=li=>{const k=id+'|'+li.dataset.k;RS.oc.has(k)?RS.oc.delete(k):RS.oc.add(k);rResumen()};
+ svg.addEventListener('click',()=>abrir3D(id,c));svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrir3D(id,c)}});
  c.querySelectorAll('.ley li').forEach(li=>{li.addEventListener('click',()=>tog(li));li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog(li)}})})}
 function agregarGasto(){const f=$('#gFecha').value||today(),m=n(String($('#gMonto').value).replace(/\./g,'').replace(',','.'));
  if(!(m>0)){toast('Poné el monto del gasto');$('#gMonto').focus();return}

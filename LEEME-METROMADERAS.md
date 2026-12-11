@@ -23,7 +23,7 @@ versión 0.4.2, con lo del taller agregado encima.
   - *Resumen* (pestaña 5, sólo administración): filtro **semanal, mensual, anual o todo**, con ‹ › para ir a
     períodos anteriores. Arriba: vendido, cobrado (ingresos), gastos (egresos), resultado, ticket promedio y % de
     presupuestos aprobados. Tortas interactivas (pasar el mouse muestra el valor; tocar la leyenda saca o vuelve
-    a poner una porción): ingresos y egresos, egresos por rubro, ventas por tipo de cliente, cobranza de lo
+    a poner una porción; **tocar la torta la abre grande en 3D**, se gira e inclina arrastrando y Esc la cierra): ingresos y egresos, egresos por rubro, ventas por tipo de cliente, cobranza de lo
     vendido, presupuestos aprobados/enviados/rechazados y cómo se reparte cada venta (placas, mecanizado, laca,
     extras, ganancia, IVA). Los **gastos** se cargan ahí mismo (fecha, rubro, detalle, monto). Lo cobrado cuenta
     el día en que se anota el abonado en la Cartera; lo abonado antes de esta versión, el día del presupuesto.
