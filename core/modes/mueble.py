@@ -1,4 +1,4 @@
-"""Mueble paramétrico (Metromaderas): un módulo de placas — laterales, base, techo o travesaños, estantes, divisiones,
+"""Mueble paramétrico (Metromaderas): un módulo de placas — laterales, base, techo o fajas (echadas o verticales), estantes, divisiones,
 fondo, zócalo y puertas — armado a partir de sus medidas, no de un modelo 3D. Cada placa es una pieza plana con sus
 agujeros de unión. Lo que el router hace en la cara de arriba de la placa va en capas propias:
 
@@ -95,9 +95,9 @@ def spots(a, b, edge=37.0):
 class Mueble(Mode):
     name = "mueble"
     title = "Mueble paramétrico (Metromaderas)"
-    description = ("Un módulo de placas armado por medidas: laterales, base, techo o travesaños, estantes, divisiones, "
+    description = ("Un módulo de placas armado por medidas: laterales, base, techo o fajas, estantes, divisiones, "
                    "fondo, zócalo y puertas, con los agujeros de la unión elegida. No usa el modelo cargado: lo arma de cero.")
-    legend = ("LAT = lateral, BASE, TECHO, TRAV = travesaño, DIV = división, EST = estante, FONDO, ZOC = zócalo, "
+    legend = ("LAT = lateral, BASE, TECHO, FAJA = faja de arriba, DIV = división, EST = estante, FONDO, ZOC = zócalo, "
               "PTA = puerta. Capa DRILL = agujeros ciegos (Ø y profundidad en el nombre del estilo), POCKET = ranuras.")
     rank = -10
     params = [
@@ -112,8 +112,14 @@ class Mueble(Mode):
         P("construccion", "choice", "laterales", "Qué placas son pasantes: laterales enteros con base y techo entre ellos, "
           "o base y techo enteros con los laterales entre ellos", choices=["laterales", "base y techo"],
           choice_labels={"laterales": "laterales pasantes", "base y techo": "base y techo pasantes"}),
-        P("techo", "choice", "entero", "Arriba: un techo entero, dos travesaños (bajo mesada) o nada",
-          choices=["entero", "travesaños", "sin"]),
+        P("techo", "choice", "entero", "Arriba: un techo entero, dos fajas (bajo mesada) o nada",
+          choices=["entero", "fajas", "sin"],
+          choice_labels={"entero": "techo entero", "fajas": "dos fajas (bajo mesada)", "sin": "sin techo"}),
+        P("fajas", "choice", "echadas", "Cómo van las fajas: echadas (acostadas, como un techo angosto) o verticales "
+          "(paradas de canto, una adelante y otra atrás; las divisiones quedan entre ellas)",
+          choices=["echadas", "verticales"], show_if=("techo", ["fajas"])),
+        P("faja_ancho", "number", 100, "Ancho de cada faja (mm)", 40, 300, 1, unit="mm", label="ancho de faja",
+          show_if=("techo", ["fajas"])),
         P("union", "choice", "minifix", "Herraje de unión del cuerpo", choices=list(UNIONES), label="unión",
           choice_labels=UNIONES),
         P("zocalo", "number", 0, "Alto del zócalo (mm): la base se levanta y adelante va una tapa. 0 = sin zócalo",
@@ -135,6 +141,9 @@ class Mueble(Mode):
         z0 = p["zocalo"]
         lat_full = p["construccion"] == "laterales"
         techo = p["techo"]
+        if techo == "travesaños":                                  # trabajos guardados antes de llamarlas fajas
+            techo = "fajas"
+        hf = p.get("faja_ancho", 100)
         if not lat_full and techo != "entero":
             techo = "entero"
             ctx.notes_extra = "con base y techo pasantes el techo va entero"
@@ -148,6 +157,10 @@ class Mueble(Mode):
         back = yg - gw / 2 - 1 if ranurado else Dc               # hasta dónde llega lo que va adentro, antes del fondo
         zb = z0 + t                                               # cara de arriba de la base
         zt = H - t if techo != "sin" else H                       # cara de abajo del techo (o arriba de todo)
+        fv = lat_full and techo == "fajas" and p.get("fajas") == "verticales"
+        if fv:
+            zt = H                                                # las fajas paradas no tapan arriba: las divisiones suben hasta arriba
+        fajas_v = []                                              # (faja, y de su cara de adentro, hacia dónde mira el interior)
         Wi = W - 2 * t
         X, Y, Z = np.eye(3)
         panels, manual = [], {}
@@ -206,9 +219,17 @@ class Mueble(Mode):
             for side, into in ((L, X), (R, -X)):
                 x = t if side is L else W - t
                 join(side, T, [(x, y, H - t / 2) for y in spots(0, Dc)], into)
-        elif lat_full and techo == "travesaños":
-            for k, (ya, yb) in enumerate(((0, 100), (back - 100, back))):
-                Tr = Panel(f"TRAV-{k + 1}", (W / 2, (ya + yb) / 2, H - t / 2), X, -Y, Wi, yb - ya, t, "travesaño")
+        elif fv:
+            for k, (yc, xa, cara, into_d) in enumerate(((t / 2, -X, t, Y), (back - t / 2, X, back - t, -Y))):
+                Fj = Panel(f"FAJA-{k + 1}", (W / 2, yc, H - hf / 2), xa, Z, Wi, hf, t,
+                           "faja vertical de adelante" if k == 0 else "faja vertical de atrás")
+                panels.append(Fj); fajas_v.append((Fj, cara, into_d))
+                for side, into in ((L, X), (R, -X)):
+                    x = t if side is L else W - t
+                    join(side, Fj, [(x, yc, z) for z in spots(H - hf, H)], into)
+        elif lat_full and techo == "fajas":
+            for k, (ya, yb) in enumerate(((0, hf), (back - hf, back))):
+                Tr = Panel(f"FAJA-{k + 1}", (W / 2, (ya + yb) / 2, H - t / 2), X, -Y, Wi, yb - ya, t, "faja echada")
                 panels.append(Tr); tops.append((Tr, ya, yb))
                 for side, into in ((L, X), (R, -X)):
                     x = t if side is L else W - t
@@ -248,9 +269,12 @@ class Mueble(Mode):
         sides = [(L, t)]                                          # (placa, x de la cara que mira al compartimiento siguiente)
         for k in range(n):
             xk = t + (k + 1) * cw + k * t + t / 2
-            Dv = Panel(f"DIV-{k + 1}", (xk, back / 2, (zb + zt) / 2), Y, Z, back, zt - zb, t, "división")
+            ya_d, yb_d = (t, back - t) if fv else (0, back)
+            Dv = Panel(f"DIV-{k + 1}", (xk, (ya_d + yb_d) / 2, (zb + zt) / 2), Y, Z, yb_d - ya_d, zt - zb, t, "división")
             panels.append(Dv); sides.append((Dv, xk + t / 2))
-            join(B, Dv, [(xk, y, zb) for y in spots(0, back)], Z)
+            join(B, Dv, [(xk, y, zb) for y in spots(ya_d, yb_d)], Z)
+            for Fj, cara, into_d in fajas_v:
+                join(Fj, Dv, [(xk, cara, z) for z in spots(H - hf, H)], into_d)
             for Tp, ya, yb in tops:
                 lo, hi = max(ya, 0), min(yb, back)
                 if hi > lo:
@@ -261,7 +285,8 @@ class Mueble(Mode):
             (Lp, _xl), (Rp, _xr) = sides[c], sides[c + 1]
             x_left = t + c * (cw + t); x_right = x_left + cw
             for j in range(ns):
-                zc = zb + (j + 1) * (zt - zb) / (ns + 1)
+                ztop = H - hf if fv else zt
+                zc = zb + (j + 1) * (ztop - zb) / (ns + 1)
                 fijo = p["estantes_fijos"]
                 ya, yb = (0.0, back) if fijo else (20.0, back - 1)
                 w = cw if fijo else cw - 2 * FIT

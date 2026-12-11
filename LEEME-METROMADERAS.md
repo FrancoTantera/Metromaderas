@@ -51,6 +51,8 @@ versión 0.4.2, con lo del taller agregado encima.
 - **Diseño CNC** (`http://localhost:8000`): Lamina, con el **Mueble paramétrico** en *Technique*:
   medidas, fondo, techo, zócalo, divisiones, estantes, puertas y unión tarugo, minifix, confirmat o
   **Genifix** (todo de cara, sin agujeros de canto).
+  Arriba: techo entero, **dos fajas** (bajo mesada) **echadas** o **verticales** (paradas de canto, adelante y
+  atrás, con su ancho a elección), o sin techo.
 
 ## Versión web
 
