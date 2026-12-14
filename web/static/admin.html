@@ -141,6 +141,7 @@ details.code>summary{cursor:pointer;font:500 15px Jost;color:var(--or);margin-to
 #printDoc{display:none}
 body.personal .kpis div:last-child,body.personal .priv{display:none!important}
 body.personal .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+body[data-vista=clientes] #kpis{display:none}   /* en Cartera no va el resumen del trabajo abierto */
 body.personal .tabs a[href="#presupuesto"]::after,body.personal .tabs a[href="#clientes"]::after,body.personal .tabs a[href="#resumen"]::after{content:" 🔒"}
 .usr td{padding:6px 8px}.usr .tag{margin-left:6px}
 .cliK{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-radius:10px;overflow:hidden;margin:0 0 16px}
@@ -983,7 +984,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#ov').classList.
 $('#bNuevo').onclick=()=>{proj=normProj({nombre:'Trabajo nuevo',piezas:[],extras:[],chat:[{role:'assistant',text:'Trabajo nuevo.'}]});undoBuf=null;$('#ov').classList.remove('on');save('p');renderAll();location.hash='pedido'};
 $('#bDup').onclick=()=>{proj={...clone(proj),id:uid(),nombre:proj.nombre+' (copia)'};proj.doc.nro='';proj.doc.presuId='';$('#ov').classList.remove('on');save('p');renderAll()};
 const VIEWS=['pedido','corte','presupuesto','clientes','resumen','ajustes'];let PIDE='',ANTES='pedido';
-function route(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'pedido';if(!ROL.admin&&(v==='presupuesto'||v==='clientes'||v==='resumen')){if(!ROL.listo)v='pedido';else{PIDE=v;pedirClave();v=VIEWS.includes(ANTES)&&ANTES!==PIDE?ANTES:'pedido';if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}}ANTES=v;for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);if(v==='resumen')rResumen();document.querySelectorAll('.tabs a').forEach(a=>{const on=a.hash==='#'+v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+function route(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'pedido';if(!ROL.admin&&(v==='presupuesto'||v==='clientes'||v==='resumen')){if(!ROL.listo)v='pedido';else{PIDE=v;pedirClave();v=VIEWS.includes(ANTES)&&ANTES!==PIDE?ANTES:'pedido';if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}}ANTES=v;document.body.dataset.vista=v;for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);if(v==='resumen')rResumen();document.querySelectorAll('.tabs a').forEach(a=>{const on=a.hash==='#'+v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
 window.addEventListener('hashchange',()=>{route();renderAll()});
 window.__mm={get cfg(){return cfg},get proj(){return proj},get DB(){return DB}};   // para las pruebas
 lsLoad();aplicarRol();renderAll();route();srvInit();

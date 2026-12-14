@@ -216,6 +216,24 @@ def _prepare(path, params, notes, surface):
 
     def scale(s):
         move(np.diag([*(np.ones(3) * s), 1.0]))
+    # Metromaderas: a modelo bajado de internet (SketchUp, 3D Warehouse, Sketchfab) viene en metros y, si es glTF/GLB,
+    # con Y hacia arriba, que es lo que manda ese formato. Sin esto un bajo mesada de 720 mm entraba acostado y de
+    # 0,72 mm, y salía en 0 piezas. Se pasa a mm y a Z arriba antes de todo lo demás.
+    units = getattr(mesh, "units", None) or (path.suffix.lower() in (".glb", ".gltf") and "meters") or None
+    if units and units not in ("mm", "millimeter", "millimeters"):
+        try:
+            k = trimesh.units.unit_conversion(units, "millimeters")
+        except Exception:
+            k = 1.0
+        if k != 1.0:
+            scale(k)
+            notes.append(f"the file is in {units}: converted to mm ({max(mesh.extents):.0f} mm across)")
+    elif max(mesh.extents) < 5 and not any(params.get("size") or []) and params["scale"] == 1:
+        scale(1000.0)                                 # sin unidades y de menos de 5 mm: viene en metros
+        notes.append(f"the model was under 5 mm across: read as metres and converted to mm ({max(mesh.extents):.0f} mm "
+                     "across) — if it is wrong, set size to its real size in mm")
+    if path.suffix.lower() in (".glb", ".gltf"):     # glTF: Y arriba y el frente hacia +Z → Z arriba, frente hacia -Y
+        move(trimesh.transformations.rotation_matrix(math.pi / 2, [1, 0, 0]))
     size = params.get("size") or []
     if any(size):
         tgt = np.array([s if s else 0 for s in (list(size) + [0, 0, 0])[:3]], float)
@@ -242,6 +260,11 @@ def _prepare(path, params, notes, surface):
     # and even-odd reads it as empty, so it has to become one surface before anything asks what is inside it
     tight = mesh.is_watertight
     mesh.merge_vertices(); mesh.update_faces(mesh.nondegenerate_faces()); mesh.update_faces(mesh.unique_faces())
+    if not mesh.is_watertight and not surface:        # un mueble en piezas que se tocan: se unen, no se rehace la malla
+        joined = _join_bodies(mesh)
+        if joined is not None:
+            notes.append(f"the model came as {joined[1]} separate closed parts touching each other: joined into one solid")
+            mesh, tight = joined[0], True
     if not mesh.is_watertight and not surface:        # a union that left a seam, a scan with a hole: mend before anything drastic
         trimesh.repair.fill_holes(mesh)
     if not mesh.is_winding_consistent:                # a patch wound the wrong way: turned, so that inside is one thing
@@ -267,6 +290,23 @@ def _prepare(path, params, notes, surface):
     # coordinates and brought here with this, so it follows the model when its size or its rotation changes
     mesh.metadata["frame"] = frame
     return mesh
+
+
+def _join_bodies(mesh):
+    """Metromaderas: (el sólido, cuántas piezas) si `mesh` es varias piezas cerradas que se tocan o se encajan — los
+    laterales, el piso y el techo de un mueble exportados uno al lado del otro —, unidas en un sólido; si no, None.
+    Así no cae en el rehacer y suavizar de los modelos rotos, que le redondeaba las esquinas y lo deformaba."""
+    try:
+        bodies = mesh.split(only_watertight=False)
+        if not 1 < len(bodies) <= 2000 or not all(b.is_watertight for b in bodies):
+            return None
+        for b in bodies:
+            if b.volume < 0:
+                b.invert()
+        u = trimesh.boolean.union(bodies, engine="manifold")
+        return (u, len(bodies)) if u.is_watertight and len(u.faces) else None
+    except Exception:                                 # sin manifold3d (la versión web) o una unión que no cerró
+        return None
 
 
 def square_up(mesh, rot):

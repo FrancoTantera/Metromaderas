@@ -59,11 +59,11 @@ def test_round_removes_a_thin_fin_and_rounds_the_corners_to_the_radius_asked(tmp
 
 
 def test_a_model_saved_in_metres_says_so(tmp_path):
-    """Blender's STL is in metres: a 100 mm cube arrives 0.1 mm across and slices to nothing. Say why, and the size
-    that fixes it does."""
+    """Blender's STL is in metres: a 100 mm cube arrives 0.1 mm across. Metromaderas: read as metres and converted
+    (and said so); a size given by hand still wins."""
     trimesh.creation.box([0.1, 0.1, 0.1]).export(tmp_path / "cube.stl")
     plan = build(tmp_path / "cube.stl", "stacked", {"connect": "none", "thickness": 3})
-    assert plan["counts"]["slices"] == 0 and any("only 0.1 mm across" in n for n in plan["notes"])
+    assert plan["counts"]["slices"] == 33 and any("read as metres" in n for n in plan["notes"])
     plan = build(tmp_path / "cube.stl", "stacked", {"connect": "none", "thickness": 3, "size": [100, 0, 0]})
     assert plan["counts"]["slices"] == 33 and not any("mm across" in n for n in plan["notes"])
 
