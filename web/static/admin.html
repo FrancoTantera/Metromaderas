@@ -154,7 +154,8 @@ body.personal .tabs a[href="#presupuesto"]::after,body.personal .tabs a[href="#c
 .cartools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cartools .sp{flex:1}
 table.cli tr.open td{border-bottom:0;color:var(--or)}.clrow>td{background:var(--bg);padding:14px}
 @media(max-width:1200px){.docgrid{grid-template-columns:minmax(0,1fr)}.pdwrap{position:static}}
-@media(max-width:700px){.cliK{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#cliK{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){.cliK,#cliK{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Resumen: filtro de período y tortas interactivas */
 .rtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}.rtop h2{margin:0}
 .rfil{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -186,7 +187,11 @@ table.cli tr.open td{border-bottom:0;color:var(--or)}.clrow>td{background:var(--
 @media(max-width:760px){.b3{flex-direction:column;align-items:stretch}}
 
 @media(max-width:520px){.dwrap{grid-template-columns:1fr;justify-items:center}}
-.gform{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.gform label{display:flex;flex-direction:column;gap:4px;font:400 13.5px Jost;color:var(--muted)}.gform label.w{flex:1;min-width:220px}.gform input,.gform select{min-width:140px}
+.gform{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.hxbox{display:flex;align-items:flex-end;gap:8px;margin:0;padding:8px 12px 10px;border:1px solid var(--line);border-radius:10px;background:rgb(0 0 0/.12)}
+.hxbox legend{padding:0 6px;font:600 13px Jost;color:var(--accent,#ff931e)}.hxbox input{min-width:90px!important;width:110px}.hxbox>span{padding-bottom:10px;color:var(--muted)}
+.hxbox output{padding:0 0 10px 6px;font:600 15px Jost;white-space:nowrap}
+.stot{display:flex;flex-direction:column;gap:2px;padding:0 6px 6px}.stot span{font:400 13.5px Jost;color:var(--muted)}.stot b{font:700 20px Jost;color:var(--accent,#ff931e)}.gform label{display:flex;flex-direction:column;gap:4px;font:400 13.5px Jost;color:var(--muted)}.gform label.w{flex:1;min-width:220px}.gform input,.gform select{min-width:140px}
 @media print{@page{size:210mm 373.33mm;margin:0}html,body{background:#fff!important;margin:0}body>*:not(#printDoc){display:none!important}#printDoc{display:block}#printDoc .pd{--u:calc(210mm / 576)}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
 </style>
 <link rel="stylesheet" href="../static/mm.css">
@@ -543,7 +548,11 @@ function renderAll(keepFocus){const fk=keepFocus&&document.activeElement?.datase
 const RUBROS=[['materiales','Placas y materiales'],['laca','Laca y pintura'],['herrajes','Herrajes'],['sueldos','Sueldos'],['alquiler','Alquiler y servicios'],['maquinas','Herramientas y mantenimiento'],['otros','Otros']];
 // colores por entidad (no por puesto): validados sobre el panel oscuro (#353535) con el validador de paletas
 const SER=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef'];
-const RS={modo:'mes',k:0,oc:new Set(),g:{fecha:'',rubro:'materiales',detalle:'',monto:''}};
+const RS={modo:'mes',k:0,oc:new Set(),g:{fecha:'',rubro:'materiales',detalle:'',monto:''},s:{fecha:'',emp:'',sueldo:'',hx:'',vh:''}};
+// el personal del taller (se puede cambiar en cfg.empleados); cada pago de sueldo es un gasto del rubro Sueldos
+const EMPLEADOS=['Oscar','Sebastián','Leandro','Mariano','Valeria','Franco','Fabián','Gastón','Otto'];
+const empleados=()=>Array.isArray(cfg.empleados)&&cfg.empleados.length?cfg.empleados:EMPLEADOS;
+const numAR=v=>n(String(v??'').trim().replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));   // 150.000 → 150000; 2,5 → 2.5
 const diaMs=s=>{if(typeof s==='number')return s;const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?+new Date(+m[1],m[2]-1,+m[3]):0};
 const fechaPre=p=>diaMs(p.fecha)||p.creado||p.guardado||0;
 function periodo(){const h=new Date();h.setHours(0,0,0,0);const f=(d,o)=>d.toLocaleDateString('es-AR',o);let a,b,lab;
@@ -560,7 +569,9 @@ function resumenDatos(){const P=periodo(),en=t=>t>=P.a&&t<P.b,ps=Object.values(D
  const cuenta=e=>per.filter(p=>p.estado===e).length,abonAp=apr.reduce((t,p)=>t+Math.min(n(p.total),n(p.abonado)),0);
  const dest={placas:0,mecanizado:0,laca:0,extras:0,gan:0,iva:0};let sinDet=0;
  for(const p of apr){const c=p.costos;if(!c){sinDet++;continue}const s=Object.values(c).reduce((a,b)=>a+n(b),0);if(!s)continue;const f=n(p.total)/s;for(const k in dest)dest[k]+=n(c[k])*f}
- return{P,per,apr,gs,cobrado,gastos,ventas,part:tipo('particular'),est:tipo('estudio'),env:cuenta('enviado'),apro:apr.length,rech:cuenta('rechazado'),abonAp,saldoAp:Math.max(0,ventas-abonAp),dest,sinDet}}
+ const sue=gs.filter(g=>g.rubro==='sueldos'&&g.empleado),porEmp={};
+ for(const g of sue){const e=porEmp[g.empleado]||(porEmp[g.empleado]={pagos:0,sueldo:0,hx:0,extras:0,total:0});e.pagos++;e.sueldo+=n(g.sueldo);e.hx+=n(g.hx);e.extras+=n(g.hx)*n(g.vh);e.total+=n(g.monto)}
+ return{P,per,apr,gs,sue,porEmp,cobrado,gastos,ventas,part:tipo('particular'),est:tipo('estudio'),env:cuenta('enviado'),apro:apr.length,rech:cuenta('rechazado'),abonAp,saldoAp:Math.max(0,ventas-abonAp),dest,sinDet}}
 const pct=(v,t)=>t?Math.round(v/t*100)+' %':'–';
 // Torta (dona) interactiva: al pasar por una porción se separa y el centro muestra su valor; tocar la leyenda la saca
 function dona(id,titulo,sub,items,centro,fmt=money){DONAS[id]={titulo,items,centro,fmt,periodo:periodo().lab};
@@ -588,12 +599,27 @@ function rResumen(){const el=$('#resumen');if(!el||!$('#v-resumen').classList.co
   <div class="donas">
    ${dona('flujo','Ingresos y egresos','Lo cobrado contra lo gastado en el período.',[{k:'in',l:'Ingresos (cobrado)',v:D.cobrado,c:SER[0]},{k:'eg',l:'Egresos (gastos)',v:D.gastos,c:SER[1]}],[(res<0?'− ':'')+money(Math.abs(res)),'resultado'])}
    ${dona('gastos','Egresos por rubro','En qué se fue la plata.',rub,[money(D.gastos),'gastado'])}
+   ${(()=>{const L=Object.entries(D.porEmp).sort((a,b)=>b[1].total-a[1].total),top=L.slice(0,6),resto=L.slice(6),tot=L.reduce((t,[,e])=>t+e.total,0);
+     const it=top.map(([k,e],i)=>({k,l:k+(e.hx?` (${num(e.hx,1)} h extra)`:''),v:e.total,c:SER[i]}));
+     if(resto.length)it.push({k:'_otros',l:`Otros (${resto.map(([k])=>k).join(', ')})`,v:resto.reduce((t,[,e])=>t+e.total,0),c:SER[6]});
+     if(!it.length)it.push({k:'_nadie',l:'Sin sueldos anotados',v:0,c:SER[0]});
+     return dona('sueldos','Sueldos por empleado','Lo pagado en el período: sueldo más horas extra.',it,[money(tot),'en sueldos'])})()}
    ${dona('tipo','Ventas por tipo de cliente','Presupuestos aprobados del período.',[{k:'part',l:'Particulares',v:D.part,c:SER[0]},{k:'est',l:'Estudios de arquitectura',v:D.est,c:SER[1]}],[money(D.ventas),'vendido'])}
    ${dona('cobranza','Cobranza de lo vendido','De lo aprobado en el período, cuánto ya entró.',[{k:'cob',l:'Cobrado',v:D.abonAp,c:SER[0]},{k:'falta',l:'Falta cobrar',v:D.saldoAp,c:SER[1]}],[pct(D.abonAp,D.ventas),'cobrado'])}
    ${dona('estado','Presupuestos','Cuántos se aprobaron de los que se mandaron.',[{k:'apr',l:'Aprobados',v:D.apro,c:SER[0]},{k:'env',l:'Enviados (esperando)',v:D.env,c:SER[1]},{k:'rech',l:'Rechazados',v:D.rech,c:SER[2]}],[pct(D.apro,nPre),'aprobados'],cant)}
    ${dona('destino','Cómo se reparte cada venta','Costo de placas, mecanizado, laca y extras, más la ganancia.'+(D.sinDet?` ${D.sinDet} presupuesto${D.sinDet>1?'s':''} sin detalle (guardados antes): volvé a tocar «Actualizar en Cartera».`:''),
      [{k:'placas',l:'Placas',v:D.dest.placas,c:SER[0]},{k:'mecanizado',l:'Mecanizado CNC',v:D.dest.mecanizado,c:SER[1]},{k:'laca',l:'Laca',v:D.dest.laca,c:SER[2]},{k:'extras',l:'Extras y herrajes',v:D.dest.extras,c:SER[3]},{k:'gan',l:'Ganancia',v:D.dest.gan,c:SER[4]},{k:'iva',l:'IVA',v:D.dest.iva,c:SER[5]}],[pct(D.dest.gan,Object.values(D.dest).reduce((a,b)=>a+b,0)),'de ganancia'])}
   </div></div>
+ <div class="panel" style="margin-top:18px"><h2>Sueldos</h2><p class="sub">Cada pago queda anotado con su fecha y suma a los egresos, en el rubro Sueldos.</p>
+  <div class="gform"><label>Fecha<input type="date" id="sFecha" value="${esc(RS.s.fecha||today())}"></label>
+   <label>Empleado<select id="sEmp">${empleados().map(x=>`<option${RS.s.emp===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
+   <label>Sueldo<input id="sSueldo" inputmode="decimal" value="${esc(RS.s.sueldo)}" placeholder="0"></label>
+   <fieldset class="hxbox"><legend>Horas extra</legend><label>Horas<input id="sHx" inputmode="decimal" value="${esc(RS.s.hx)}" placeholder="0"></label><span>×</span><label>Valor de la hora<input id="sVh" inputmode="decimal" value="${esc(RS.s.vh)}" placeholder="0"></label><output id="sHxTot">${money(numAR(RS.s.hx)*numAR(RS.s.vh))}</output></fieldset>
+   <div class="stot"><span>Total a pagar</span><b id="sTot">${money(numAR(RS.s.sueldo)+numAR(RS.s.hx)*numAR(RS.s.vh))}</b></div>
+   <button class="pri" data-sadd="1">+ Pago de sueldo</button></div>
+  ${D.sue.length?`<div class="scroll" style="margin-top:14px"><table><thead><tr><th>Empleado</th><th class="num">Pagos</th><th class="num">Sueldo</th><th class="num">Horas extra</th><th class="num">$ horas extra</th><th class="num">Total</th></tr></thead><tbody>
+   ${empleados().concat(Object.keys(D.porEmp).filter(k=>!empleados().includes(k))).filter(k=>D.porEmp[k]).map(k=>{const e=D.porEmp[k];return`<tr><td><b>${esc(k)}</b></td><td class="num">${e.pagos}</td><td class="num">${money(e.sueldo)}</td><td class="num">${num(e.hx,1)} h</td><td class="num">${money(e.extras)}</td><td class="num">${money(e.total)}</td></tr>`}).join('')}
+   <tr class="tot"><td>Total del período</td><td class="num">${D.sue.length}</td><td class="num">${money(D.sue.reduce((t,g)=>t+n(g.sueldo),0))}</td><td class="num">${num(D.sue.reduce((t,g)=>t+n(g.hx),0),1)} h</td><td class="num">${money(D.sue.reduce((t,g)=>t+n(g.hx)*n(g.vh),0))}</td><td class="num">${money(D.sue.reduce((t,g)=>t+n(g.monto),0))}</td></tr></tbody></table></div>`:'<p class="muted">No hay sueldos anotados en este período.</p>'}</div>
  <div class="panel" style="margin-top:18px"><h2>Gastos</h2><p class="sub">Lo que sale del taller: compras de placas, laca, herrajes, sueldos, alquiler, luz, mantenimiento.</p>
   <div class="gform"><label>Fecha<input type="date" id="gFecha" value="${esc(RS.g.fecha||today())}"></label><label>Rubro<select id="gRubro">${RUBROS.map(([k,l])=>`<option value="${k}"${RS.g.rubro===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
    <label class="w">Detalle<input id="gDet" value="${esc(RS.g.detalle)}" placeholder="Ej.: 4 placas MDF 18 en San Francisco"></label><label>Monto<input id="gMonto" inputmode="decimal" value="${esc(RS.g.monto)}" placeholder="0"></label><button class="pri" data-gadd="1">+ Gasto</button></div>
@@ -664,6 +690,10 @@ function enlazarDona(c){const id=c.dataset.dona,cv=c.querySelector('.cv'),cl=c.q
  const tog=li=>{const k=id+'|'+li.dataset.k;RS.oc.has(k)?RS.oc.delete(k):RS.oc.add(k);rResumen()};
  svg.addEventListener('click',()=>abrir3D(id,c));svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrir3D(id,c)}});
  c.querySelectorAll('.ley li').forEach(li=>{li.addEventListener('click',()=>tog(li));li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog(li)}})})}
+function agregarSueldo(){const f=$('#sFecha').value||today(),emp=$('#sEmp').value,su=numAR($('#sSueldo').value),hx=numAR($('#sHx').value),vh=numAR($('#sVh').value),m=su+hx*vh;
+ if(!emp)return toast('Elegí el empleado');if(!(m>0)){toast('Poné el sueldo o las horas extra');$('#sSueldo').focus();return}
+ const g={id:uid(),fecha:f,rubro:'sueldos',empleado:emp,sueldo:su,hx,vh,monto:m,detalle:`Sueldo de ${emp}`+(hx?` + ${num(hx,1)} h extra a ${money(vh)}`:''),mod:Date.now()};
+ DB.gastos[g.id]=g;RS.s={fecha:f,emp,sueldo:'',hx:'',vh:RS.s.vh};saveDB();rResumen();toast(`Sueldo de ${emp} anotado: ${money(m)}`)}
 function agregarGasto(){const f=$('#gFecha').value||today(),m=n(String($('#gMonto').value).replace(/\./g,'').replace(',','.'));
  if(!(m>0)){toast('Poné el monto del gasto');$('#gMonto').focus();return}
  const g={id:uid(),fecha:f,rubro:$('#gRubro').value,detalle:$('#gDet').value.trim(),monto:m,mod:Date.now()};DB.gastos[g.id]=g;RS.g={fecha:f,rubro:g.rubro,detalle:'',monto:''};saveDB();rResumen();toast('Gasto anotado')}
@@ -743,7 +773,6 @@ function docPanel(){const d=proj.doc,M=calcM2();
    <textarea id="libre" spellcheck="true" lang="es" rows="5" aria-label="Presupuesto escrito de corrido"></textarea><div class="row"><button data-libre="1">Pasar a la lista</button></div></details>
   <label class="col">Observaciones y/o condiciones<textarea data-fk="pdoc|obs" spellcheck="true" lang="es" rows="3">${esc(d.obs)}</textarea></label>
   <label class="col">Forma de pago<textarea data-fk="pdoc|pago" spellcheck="true" lang="es" rows="2">${esc(d.pago)}</textarea></label>
-  <div class="set" style="margin-top:12px"><label>m² de placa (para la Cartera)${inp('pdoc|m2p',d.m2p,0,'',num(M.p)+' (de las piezas)')}</label><label>m² de laca (para la Cartera)${inp('pdoc|m2l',d.m2l,0,'',num(R.L.m2)+' (del cálculo)')}</label></div>
   <div class="row"><button data-lt="1">Corregir ortografía</button><button class="pri" data-pdf="1">Exportar PDF</button><button data-guardar="1">${d.presuId&&DB.presus[d.presuId]?'Actualizar en Cartera':'Guardar en Cartera'}</button><button data-copydoc="1">Copiar como texto</button></div>
   <div id="ltRes" class="lt" aria-live="polite"></div>
   <p class="hint">Exportar PDF abre la ventana de impresión: elegí <b>Guardar como PDF</b>. El corrector usa LanguageTool por internet.</p>
@@ -798,7 +827,7 @@ function rClientes(){const el=$('#clientes');if(!el)return;const all=Object.valu
  const lab=CL.cuenta==='todos'?'presupuestado':'aprobado',sum=(L,k)=>L.reduce((a,[,s])=>a+s[k],0),P=S0.filter(([c])=>tipoDe(c)==='particular'),E=S0.filter(([c])=>tipoDe(c)==='estudio');
  const split=k=>`<i>Particulares ${k==='n'?P.length:money(sum(P,k))} · Estudios ${k==='n'?E.length:money(sum(E,k))}</i>`,cob=sum(S0,'apr')?Math.round(sum(S0,'abon')/sum(S0,'apr')*100):0;
  $('#cliK').innerHTML=`<div><b>${all.length}</b><span>clientes</span>${split('n')}</div><div><b>${money(sum(S0,'gasto'))}</b><span>${lab}</span>${split('gasto')}</div><div><b>${money(sum(S0,'abon'))}</b><span>abonado</span><i>${cob} % de lo aprobado</i></div>`+
-  `<div class="deb"><b>${money(sum(S0,'saldo'))}</b><span>falta cobrar (aprobados)</span>${split('saldo')}</div><div><b>${num(sum(S0,'m2p'))} m²</b><span>de placa ${lab}s</span></div><div><b>${num(sum(S0,'m2l'))} m²</b><span>de laca ${lab}s</span></div>`;
+  `<div class="deb"><b>${money(sum(S0,'saldo'))}</b><span>falta cobrar (aprobados)</span>${split('saldo')}</div>`;
  $('#cliSeg').innerHTML=[['todos','Todos',all.length],['particular','Particulares',P.length],['estudio','Estudios',E.length]].map(([k,l,c])=>`<button data-cltipo="${k}" class="${CL.tipo===k?'on':''}" aria-pressed="${CL.tipo===k}">${l} <small>${c}</small></button>`).join('');
  const S=S0.filter(([c,s])=>(CL.tipo==='todos'||tipoDe(c)===CL.tipo)&&(!CL.deuda||s.saldo>0));
  const q=CL.q.trim().toLowerCase(),rows=S.filter(([c])=>!q||(c.nombre+' '+c.tel+' '+(c.email||'')).toLowerCase().includes(q)).sort((a,b)=>CL.deuda?b[1].saldo-a[1].saldo:b[1].gasto-a[1].gasto||b[1].ult-a[1].ult);
@@ -931,7 +960,7 @@ function setFrom(el){const fk=el.dataset.fk,[o,k,kind]=target(fk);if(!o)return;
  else if(k==='veta')o.rot=!el.checked;
  else{let v=el.type==='checkbox'?el.checked:el.dataset.t==='n'?n(el.value):el.value;if(kind==='db'&&k==='abonado'&&fk.startsWith('pre|'))anotarPago(o,n(v)-n(o.abonado));if(fk.startsWith('puentes|on'))v=!!el.value;if(k==='cant'&&fk.startsWith('piezas'))v=Math.max(1,Math.round(v));o[k]=v}
  if(kind==='db'){o.mod=Date.now();saveDB();return}if(kind==='p')proj.ejemplo=false;save(kind)}
-document.addEventListener('input',e=>{const el=e.target;if(/^g(Fecha|Rubro|Det|Monto)$/.test(el.id)){RS.g[{gFecha:'fecha',gRubro:'rubro',gDet:'detalle',gMonto:'monto'}[el.id]]=el.value;return}if(el.id==='cliQ'){CL.q=el.value;rClientes();return}if(el.id==='catQ'){CAT.q=el.value;rCat();return}if(!el.dataset?.fk)return;setFrom(el);if(el.dataset.fk==='pdoc|titulo'&&cfg.doc.modo!=='detalle'&&proj.doc.items.filter(x=>!/^IVA /.test(x.d)).length===1){proj.doc.items.find(x=>!/^IVA /.test(x.d)).d=tituloDoc();save('p');const ed=document.querySelector('[data-fk="doc|0|d"]');if(ed)ed.value=proj.doc.items[0].d}if(/^(doc|pdoc)\|/.test(el.dataset.fk)){rDocPrev();return}if(/^(cli|pre|dcfg)\|/.test(el.dataset.fk))return;if(el.type!=='checkbox'&&el.tagName!=='SELECT'){compute();rKpis()}});
+document.addEventListener('input',e=>{const el=e.target;if(/^s(Fecha|Emp|Sueldo|Hx|Vh)$/.test(el.id)){RS.s[{sFecha:'fecha',sEmp:'emp',sSueldo:'sueldo',sHx:'hx',sVh:'vh'}[el.id]]=el.value;const x=numAR(RS.s.hx)*numAR(RS.s.vh);$('#sHxTot').textContent=money(x);$('#sTot').textContent=money(numAR(RS.s.sueldo)+x);return}if(/^g(Fecha|Rubro|Det|Monto)$/.test(el.id)){RS.g[{gFecha:'fecha',gRubro:'rubro',gDet:'detalle',gMonto:'monto'}[el.id]]=el.value;return}if(el.id==='cliQ'){CL.q=el.value;rClientes();return}if(el.id==='catQ'){CAT.q=el.value;rCat();return}if(!el.dataset?.fk)return;setFrom(el);if(el.dataset.fk==='pdoc|titulo'&&cfg.doc.modo!=='detalle'&&proj.doc.items.filter(x=>!/^IVA /.test(x.d)).length===1){proj.doc.items.find(x=>!/^IVA /.test(x.d)).d=tituloDoc();save('p');const ed=document.querySelector('[data-fk="doc|0|d"]');if(ed)ed.value=proj.doc.items[0].d}if(/^(doc|pdoc)\|/.test(el.dataset.fk)){rDocPrev();return}if(/^(cli|pre|dcfg)\|/.test(el.dataset.fk))return;if(el.type!=='checkbox'&&el.tagName!=='SELECT'){compute();rKpis()}});
 document.addEventListener('change',e=>{const el=e.target;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(el.id==='cliCuenta'){CL.cuenta=el.value;rClientes();return}if(el.id==='cliDeuda'){CL.deuda=el.checked;rClientes();return}if(el.id==='catMarca'||el.id==='catEsp'){CAT[el.id==='catMarca'?'marca':'esp']=el.value;rCat();return}if(el.id==='catStock'){CAT.stock=el.checked;rCat();return}if(el.id==='exH'){const h=cfg.herrajes[+el.value];if(h){proj.extras.push({desc:(h.marca?h.marca+' ':'')+h.nombre,monto:0});proj.ejemplo=false;save('p');renderAll()}return}if(el.id==='catQ')return;if(el.id==='bkIn'){if(el.files[0])restore(el.files[0]);el.value='';return}if(!el.dataset?.fk)return;setFrom(el);
  if(el.dataset.fk==='dcfg|modo'){const it=proj.doc.items;if(!it.length||confirm('¿Rearmar los ítems del presupuesto con esta forma? Se reemplazan los que hay.')){proj.doc.items=fillFromCalc();save('p')}rPres();return}if(/^(doc|pdoc|dcfg)\|/.test(el.dataset.fk)){if(el.dataset.fk==='pdoc|fecha')rDocPrev();return}if(/^(cli|pre)\|/.test(el.dataset.fk)){if(el.tagName==='SELECT'||el.dataset.fk.endsWith('|nombre')||el.dataset.fk.endsWith('|abonado'))setTimeout(rClientes,0);return}setTimeout(()=>renderAll(true),0)});
 document.addEventListener('click',e=>{document.querySelectorAll('details.mas[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
@@ -961,7 +990,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.copydoc){try{await navigator.clipboard.writeText(docText());toast('Copiado: pegalo en WhatsApp o en un mail')}catch(err){toast('No se pudo copiar')}return}
  if(d.rmodo){RS.modo=d.rmodo;RS.k=0;rResumen();return}
  if(d.rk){RS.k=Math.min(0,RS.k+ +d.rk);rResumen();return}
- if(d.gadd){agregarGasto();return}
+ if(d.gadd){agregarGasto();return}if(d.sadd){agregarSueldo();return}
  if(d.gdel){const g=DB.gastos[d.gdel];if(!g||!confirm(`¿Borrar el gasto de ${money(n(g.monto))}?`))return;delete DB.gastos[d.gdel];BORR.gastos.push(d.gdel);saveDB();rResumen();return}
  if(d.cltipo){CL.tipo=d.cltipo;rClientes();return}
  if(d.clop){CL.open.has(d.clop)?CL.open.delete(d.clop):CL.open.add(d.clop);rClientes();return}
