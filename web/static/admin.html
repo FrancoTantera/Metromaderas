@@ -188,6 +188,8 @@ table.cli tr.open td{border-bottom:0;color:var(--or)}.clrow>td{background:var(--
 
 @media(max-width:520px){.dwrap{grid-template-columns:1fr;justify-items:center}}
 .gform{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.fctot{text-align:right}.fctot b{display:block;font:700 30px Jost;color:#ffb48a}.fctot span{font:400 13.5px Jost;color:var(--muted)}
+table.fc td{vertical-align:top}.fcp{display:block;white-space:nowrap}.fcf{font-weight:700;color:#ffb48a}.fcv{color:#ffb48a}
 .hxbox{display:flex;align-items:flex-end;gap:8px;margin:0;padding:8px 12px 10px;border:1px solid var(--line);border-radius:10px;background:rgb(0 0 0/.12)}
 .hxbox legend{padding:0 6px;font:600 13px Jost;color:var(--accent,#ff931e)}.hxbox input{min-width:90px!important;width:110px}.hxbox>span{padding-bottom:10px;color:var(--muted)}
 .hxbox output{padding:0 0 10px 6px;font:600 15px Jost;white-space:nowrap}
@@ -610,6 +612,7 @@ function rResumen(){const el=$('#resumen');if(!el||!$('#v-resumen').classList.co
    ${dona('destino','Cómo se reparte cada venta','Costo de placas, mecanizado, laca y extras, más la ganancia.'+(D.sinDet?` ${D.sinDet} presupuesto${D.sinDet>1?'s':''} sin detalle (guardados antes): volvé a tocar «Actualizar en Cartera».`:''),
      [{k:'placas',l:'Placas',v:D.dest.placas,c:SER[0]},{k:'mecanizado',l:'Mecanizado CNC',v:D.dest.mecanizado,c:SER[1]},{k:'laca',l:'Laca',v:D.dest.laca,c:SER[2]},{k:'extras',l:'Extras y herrajes',v:D.dest.extras,c:SER[3]},{k:'gan',l:'Ganancia',v:D.dest.gan,c:SER[4]},{k:'iva',l:'IVA',v:D.dest.iva,c:SER[5]}],[pct(D.dest.gan,Object.values(D.dest).reduce((a,b)=>a+b,0)),'de ganancia'])}
   </div></div>
+ ${faltaCobrarHtml()}
  <div class="panel" style="margin-top:18px"><h2>Sueldos</h2><p class="sub">Cada pago queda anotado con su fecha y suma a los egresos, en el rubro Sueldos.</p>
   <div class="gform"><label>Fecha<input type="date" id="sFecha" value="${esc(RS.s.fecha||today())}"></label>
    <label>Empleado<select id="sEmp">${empleados().map(x=>`<option${RS.s.emp===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
@@ -690,6 +693,20 @@ function enlazarDona(c){const id=c.dataset.dona,cv=c.querySelector('.cv'),cl=c.q
  const tog=li=>{const k=id+'|'+li.dataset.k;RS.oc.has(k)?RS.oc.delete(k):RS.oc.add(k);rResumen()};
  svg.addEventListener('click',()=>abrir3D(id,c));svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrir3D(id,c)}});
  c.querySelectorAll('.ley li').forEach(li=>{li.addEventListener('click',()=>tog(li));li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog(li)}})})}
+// lo que deben los clientes al día de hoy (no depende del período): presupuestos aprobados con saldo
+function faltaCobrarHtml(){const hoy=Date.now(),dias=t=>t?Math.max(0,Math.floor((hoy-t)/864e5)):null;
+ const L=Object.values(DB.clientes).map(c=>{const ps=Object.values(DB.presus).filter(p=>p.clienteId===c.id&&p.estado==='aprobado'&&saldoDe(p)>0.5).sort((a,b)=>fechaPre(a)-fechaPre(b));
+  return{c,ps,tot:ps.reduce((t,p)=>t+n(p.total),0),ab:ps.reduce((t,p)=>t+n(p.abonado),0),falta:ps.reduce((t,p)=>t+saldoDe(p),0),desde:ps[0]?fechaPre(ps[0]):0}}).filter(x=>x.ps.length).sort((a,b)=>b.falta-a.falta);
+ const T=L.reduce((t,x)=>t+x.falta,0),P=L.filter(x=>tipoDe(x.c)==='particular').reduce((t,x)=>t+x.falta,0);
+ const hace=d=>d==null?'':d===0?'hoy':d===1?'hace 1 día':d<60?`hace ${d} días`:`hace ${Math.round(d/30)} meses`;
+ return`<div class="panel" style="margin-top:18px"><div class="rtop"><div><h2>Falta cobrar</h2><p class="sub">Clientes con presupuestos aprobados que todavía no terminaron de pagar, al día de hoy.</p></div>
+  <div class="fctot"><b>${money(T)}</b><span>${L.length} cliente${L.length===1?'':'s'} · Particulares ${money(P)} · Estudios ${money(T-P)}</span></div></div>
+  ${L.length?`<div class="scroll"><table class="fc"><thead><tr><th>Cliente</th><th>Teléfono</th><th>Trabajos sin terminar de pagar</th><th class="num">Aprobado</th><th class="num">Abonado</th><th class="num">Falta cobrar</th><th>Desde</th><th></th></tr></thead><tbody>
+   ${L.map(x=>{const d=dias(x.desde);return`<tr><td><b>${esc(x.c.nombre)}</b> ${tipoTag(x.c)}</td><td>${x.c.tel?`<a href="tel:${esc(x.c.tel)}">${esc(x.c.tel)}</a>`:'<span class="muted">–</span>'}</td>
+    <td>${x.ps.map(p=>`<span class="fcp">${esc(fmtNro(p.nro))} ${esc(p.proyecto||'')} · <b>${money(saldoDe(p))}</b></span>`).join('')}</td>
+    <td class="num">${money(x.tot)}</td><td class="num">${money(x.ab)}<br><small class="muted">${pct(x.ab,x.tot)}</small></td><td class="num fcf">${money(x.falta)}</td>
+    <td class="${d>60?'fcv':''}">${esc(hace(d))}</td><td><button data-fccli="${x.c.id}">Ver en Cartera</button></td></tr>`}).join('')}
+   <tr class="tot"><td colspan="5">Total que falta cobrar</td><td class="num">${money(T)}</td><td colspan="2"></td></tr></tbody></table></div>`:'<p class="muted">Nadie debe nada: todos los presupuestos aprobados están pagos.</p>'}</div>`}
 function agregarSueldo(){const f=$('#sFecha').value||today(),emp=$('#sEmp').value,su=numAR($('#sSueldo').value),hx=numAR($('#sHx').value),vh=numAR($('#sVh').value),m=su+hx*vh;
  if(!emp)return toast('Elegí el empleado');if(!(m>0)){toast('Poné el sueldo o las horas extra');$('#sSueldo').focus();return}
  const g={id:uid(),fecha:f,rubro:'sueldos',empleado:emp,sueldo:su,hx,vh,monto:m,detalle:`Sueldo de ${emp}`+(hx?` + ${num(hx,1)} h extra a ${money(vh)}`:''),mod:Date.now()};
@@ -836,7 +853,7 @@ function rClientes(){const el=$('#clientes');if(!el)return;const all=Object.valu
  el.innerHTML=`<div class="scroll"><table class="cli"><thead><tr><th>Cliente</th><th>Teléfono</th><th class="num">Presup.</th><th class="num">Gastó (${lab})</th><th class="num">Abonado</th><th class="num">Falta cobrar</th><th class="num">m² placa</th><th class="num">m² laca</th><th>Último</th><th></th></tr></thead><tbody>${rows.map(([c,s])=>{const op=CL.open.has(c.id);
   return`<tr class="${op?'open':''}"><td><b>${esc(c.nombre)}</b>${tipoTag(c)}</td><td>${esc(c.tel)}</td><td class="num">${s.n}</td><td class="num">${money(s.gasto)}</td><td class="num">${money(s.abon)}${s.apr?`<div class="cbar" title="${Math.min(100,Math.round(s.abon/s.apr*100))} % cobrado"><i style="width:${Math.min(100,s.abon/s.apr*100)}%"></i></div>`:''}</td><td class="num">${s.saldo>0?saldoHtml(s.saldo):''}</td><td class="num">${num(s.m2p)}</td><td class="num">${num(s.m2l)}</td><td>${s.ult?new Date(s.ult).toLocaleDateString('es-AR'):''}</td><td><button data-clop="${c.id}" aria-expanded="${op}">${op?'Cerrar':'Ver'}</button></td></tr>
   ${op?`<tr class="clrow"><td colspan="10"><div class="set"><label>Nombre${inp(`cli|${c.id}|nombre`,c.nombre)}</label><label>Tipo${sel(`cli|${c.id}|tipo`,tipoDe(c),TIPOS)}</label><label>Teléfono${inp(`cli|${c.id}|tel`,c.tel)}</label><label>Email${inp(`cli|${c.id}|email`,c.email||'')}</label><label>Notas${inp(`cli|${c.id}|notas`,c.notas||'')}</label></div>
-   ${s.ps.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Nº</th><th>Fecha</th><th>Proyecto</th><th class="num">Total</th><th class="num">Abonado</th><th class="num">Falta cobrar</th><th class="num">m² placa</th><th class="num">m² laca</th><th>Estado</th><th></th></tr></thead><tbody>${s.ps.map(p=>`<tr><td>${esc(fmtNro(p.nro))}</td><td>${esc(fFecha(p.fecha))}</td><td>${esc(p.proyecto)}</td><td class="num">${money(p.total)}</td><td class="num pagos">${inp(`pre|${p.id}|abonado`,n(p.abonado),1,'','0')}</td><td class="num">${saldoHtml(saldoDe(p))}</td><td class="num">${num(p.m2p)}</td><td class="num">${num(p.m2l)}</td><td>${sel(`pre|${p.id}|estado`,p.estado,ESTADOS)}</td><td style="white-space:nowrap"><button data-prepdf="${p.id}">PDF</button> <button data-preopen="${p.id}">Abrir</button> <button class="x" data-predel="${p.id}" aria-label="Borrar presupuesto ${esc(fmtNro(p.nro))}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Sin presupuestos guardados.</p>'}
+   ${s.ps.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Nº</th><th>Fecha</th><th>Proyecto</th><th class="num">Total</th><th class="num">Abonado</th><th class="num">Falta cobrar</th><th>Estado</th><th></th></tr></thead><tbody>${s.ps.map(p=>`<tr><td>${esc(fmtNro(p.nro))}</td><td>${esc(fFecha(p.fecha))}</td><td>${esc(p.proyecto)}</td><td class="num">${money(p.total)}</td><td class="num pagos">${inp(`pre|${p.id}|abonado`,n(p.abonado),1,'','0')}</td><td class="num">${saldoHtml(saldoDe(p))}</td><td>${sel(`pre|${p.id}|estado`,p.estado,ESTADOS)}</td><td style="white-space:nowrap"><button data-prepdf="${p.id}">PDF</button> <button data-preopen="${p.id}">Abrir</button> <button class="x" data-predel="${p.id}" aria-label="Borrar presupuesto ${esc(fmtNro(p.nro))}">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Sin presupuestos guardados.</p>'}
    <div class="row"><button class="x" data-cldel="${c.id}">Borrar cliente</button></div></td></tr>`:''}`}).join('')}</tbody></table></div>`}
 const csvCell=v=>{const s=typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'');return/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 const csv=rows=>'﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
@@ -990,7 +1007,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.copydoc){try{await navigator.clipboard.writeText(docText());toast('Copiado: pegalo en WhatsApp o en un mail')}catch(err){toast('No se pudo copiar')}return}
  if(d.rmodo){RS.modo=d.rmodo;RS.k=0;rResumen();return}
  if(d.rk){RS.k=Math.min(0,RS.k+ +d.rk);rResumen();return}
- if(d.gadd){agregarGasto();return}if(d.sadd){agregarSueldo();return}
+ if(d.fccli){CL.open.add(d.fccli);location.hash='#clientes';return}if(d.gadd){agregarGasto();return}if(d.sadd){agregarSueldo();return}
  if(d.gdel){const g=DB.gastos[d.gdel];if(!g||!confirm(`¿Borrar el gasto de ${money(n(g.monto))}?`))return;delete DB.gastos[d.gdel];BORR.gastos.push(d.gdel);saveDB();rResumen();return}
  if(d.cltipo){CL.tipo=d.cltipo;rClientes();return}
  if(d.clop){CL.open.has(d.clop)?CL.open.delete(d.clop):CL.open.add(d.clop);rClientes();return}
