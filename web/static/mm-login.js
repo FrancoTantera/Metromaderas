@@ -138,7 +138,7 @@ html.mm-fuera .mmbar .mmnav,html.mm-fuera .mmbar .mmcta:not(.mmentrar),html.mm-f
 @media (prefers-reduced-motion:reduce){#mmP,#mmP .card,#mmP .card>*,.mmbar .mmentrar{animation-duration:.01s;animation-delay:0s}}`;
   document.head.appendChild(css);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  const logo = () => { const s = document.querySelector('.mmbar .mmlogo svg'); return s ? s.outerHTML : '<b style="font-size:28px">metromaderas</b>' };
+  const logo = () => { const t = document.querySelector('#mmLogoFull'), s = document.querySelector('.mmbar .mmlogo svg'); return t ? t.innerHTML : s ? s.outerHTML : '<b style="font-size:28px">metromaderas</b>' };
   const saludo = () => { const h = new Date().getHours(); return h >= 5 && h < 13 ? 'Buen día' : h >= 13 && h < 20 ? 'Buenas tardes' : 'Buenas noches' };
 
   // fuera de la portada, la página queda tapada hasta saber quién entró
