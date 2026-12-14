@@ -25,7 +25,9 @@ versión 0.4.2, con lo del taller agregado encima.
     presupuestos aprobados. Tortas interactivas (pasar el mouse muestra el valor; tocar la leyenda saca o vuelve
     a poner una porción; **tocar la torta la abre grande en 3D**, se gira e inclina arrastrando y Esc la cierra): ingresos y egresos, egresos por rubro, ventas por tipo de cliente, cobranza de lo
     vendido, presupuestos aprobados/enviados/rechazados y cómo se reparte cada venta (placas, mecanizado, laca,
-    extras, ganancia, IVA). Los **gastos** se cargan ahí mismo (fecha, rubro, detalle, monto). Lo cobrado cuenta
+    extras, ganancia, IVA), más **Falta cobrar**: los clientes que deben, a hoy, con teléfono y hace cuánto.
+  - *Sueldos* y *Gastos* (pestañas del header, sólo administración, con el mismo filtro de período): en Sueldos
+    se anota cada pago por empleado con las horas extra; en Gastos, fecha, rubro, detalle y monto. Lo cobrado cuenta
     el día en que se anota el abonado en la Cartera; lo abonado antes de esta versión, el día del presupuesto.
   - *Precio de la placa* (Presupuesto → «Placa: se cobra»): por defecto **hasta el corte**: un corte recto
     pasando la última pieza; el retazo rectangular que queda del otro lado no se cobra (si es más chico que el
