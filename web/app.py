@@ -124,6 +124,8 @@ async def serving(_app):
     """The parts before nesting go to the page only while the app is served (_parts): a process that just imports this
     module — the tests, the browser build, which puts in its own — keeps core's no-op, and its builds make no second plan."""
     before, build_progress.parts = build_progress.parts, _parts
+    if MM_DATA.is_dir():
+        _mm_copia_pronto(5)                             # al abrir la app, una copia de lo que haya
     try:
         yield
     finally:
@@ -319,6 +321,94 @@ def _mm_escribir(key: str, data):
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False))
     os.replace(tmp, f)
+    _mm_copia_pronto()
+
+
+# Copia de seguridad automática: un archivo por día (metromaderas_copia_AAAA-MM-DD.json, el mismo formato que «Copia de
+# seguridad» en Cartera, así se vuelve con «Restaurar copia») en una carpeta que elige Administración en Ajustes, pensada
+# para la carpeta de Google Drive de la PC: Drive para escritorio la sube sola. Se rehace un minuto después de cada
+# cambio y quedan las últimas MM_COPIAS_DIAS. Si nadie eligió carpeta, usa «Metromaderas copias» dentro de Mi unidad.
+MM_COPIAS_DIAS = 60
+MM_COPIA = {"ultima": None, "archivo": None, "error": None, "timer": None}
+_mm_copia_lock = threading.Lock()
+
+
+def _mm_drive() -> pathlib.Path | None:
+    """La carpeta «Mi unidad» de Google Drive para escritorio, si está en esta PC."""
+    nombres = ("Mi unidad", "My Drive")
+    bases = [pathlib.Path(f"{l}:/") for l in "GHIJKLMNOPQRSTUVWXYZDEF"] if os.name == "nt" else []
+    bases += [pathlib.Path.home() / "Google Drive", pathlib.Path.home() / "Mi unidad"]
+    for b in bases:
+        for n in nombres:
+            with contextlib.suppress(OSError):
+                if (b / n).is_dir():
+                    return b / n
+        with contextlib.suppress(OSError):
+            if b.name in nombres and b.is_dir():
+                return b
+    return None
+
+
+def _mm_copias_cfg() -> dict:
+    f = MM_DATA / "copias.json"
+    with contextlib.suppress(OSError, ValueError):
+        return json.loads(f.read_text())
+    return {}
+
+
+def _mm_carpeta() -> pathlib.Path | None:
+    c = str(_mm_copias_cfg().get("carpeta") or "").strip()
+    if c:
+        return pathlib.Path(os.path.expandvars(os.path.expanduser(c)))
+    d = _mm_drive()
+    return d / "Metromaderas copias" if d else None
+
+
+def _mm_hacer_copia() -> dict:
+    with _mm_copia_lock:
+        MM_COPIA["timer"] = None
+        dest = _mm_carpeta()
+        if not dest:
+            MM_COPIA["error"] = "No hay carpeta elegida y no se encontró Google Drive en esta PC."
+            return MM_COPIA
+        try:
+            dest.mkdir(parents=True, exist_ok=True)
+            todo = {"version": 1, "fecha": int(time.time() * 1000), "cfg": _mm_leer("cfg") or {},
+                    "proyectos": _mm_leer("projs") or {}, "clientes": _mm_leer("clientes") or {},
+                    "presupuestos": _mm_leer("presus") or {}, "gastos": _mm_leer("gastos") or {}}
+            f = dest / f"metromaderas_copia_{time.strftime('%Y-%m-%d')}.json"
+            tmp = f.with_name(f.name + ".tmp")
+            tmp.write_text(json.dumps(todo, ensure_ascii=False, indent=1), encoding="utf-8")
+            os.replace(tmp, f)
+            viejas = sorted(dest.glob("metromaderas_copia_????-??-??.json"))[:-MM_COPIAS_DIAS]
+            for v in viejas:
+                with contextlib.suppress(OSError):
+                    v.unlink()
+            MM_COPIA.update(ultima=time.time(), archivo=str(f), error=None)
+        except OSError as e:
+            MM_COPIA["error"] = f"No se pudo guardar en {dest}: {e.strerror or e}"
+        return MM_COPIA
+
+
+def _mm_copia_pronto(seg: float = 60):
+    """Programa una copia para dentro de un minuto (si ya hay una esperando, no agrega otra)."""
+    with _mm_copia_lock:
+        if MM_COPIA["timer"] is None:
+            t = threading.Timer(seg, _mm_hacer_copia)
+            t.daemon = True
+            try:
+                t.start()
+                MM_COPIA["timer"] = t
+            except RuntimeError:                        # sin hilos (la versión web): no hay copia automática
+                pass
+
+
+def _mm_copias_estado() -> dict:
+    d, c = _mm_drive(), _mm_carpeta()
+    archivos = sorted((x.name for x in c.glob("metromaderas_copia_????-??-??.json")), reverse=True) if c and c.is_dir() else []
+    return {"carpeta": str(_mm_copias_cfg().get("carpeta") or ""), "usada": str(c) if c else "", "drive": str(d) if d else "",
+            "ultima": MM_COPIA["ultima"], "error": MM_COPIA["error"], "archivos": archivos[:10], "cantidad": len(archivos),
+            "dias": MM_COPIAS_DIAS}
 
 
 @app.get("/api/mm/ping")
@@ -364,6 +454,26 @@ def mm_usuarios(request: Request):
 @app.delete("/api/mm/usuarios/{nombre}")
 def mm_usuario_fijo(request: Request):
     raise HTTPException(400, "Las cuentas son fijas: Administración y CNC")
+
+
+@app.get("/api/mm/copias")
+def mm_copias(request: Request):
+    if not _mm_admin(request):
+        raise HTTPException(403, "Sólo administración")
+    return _mm_copias_estado()
+
+
+@app.post("/api/mm/copias")
+async def mm_copias_guardar(request: Request):
+    """Con {"carpeta": ...} cambia dónde se guardan; siempre hace una copia en el momento."""
+    if not _mm_admin(request):
+        raise HTTPException(403, "Sólo administración")
+    b = json.loads(await request.body() or b"{}")
+    if "carpeta" in b:
+        MM_DATA.mkdir(parents=True, exist_ok=True)
+        (MM_DATA / "copias.json").write_text(json.dumps({"carpeta": str(b["carpeta"] or "").strip()}, ensure_ascii=False))
+    await run_in_threadpool(_mm_hacer_copia)
+    return _mm_copias_estado()
 
 
 @app.get("/api/mm/{key}")

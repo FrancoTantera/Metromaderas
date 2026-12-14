@@ -105,7 +105,7 @@ svg.sheet{width:100%;height:auto;display:block;border-radius:6px}
 #mesaErr:empty{display:none}#mesaErr{margin:10px 18px 0}
 tr.malmesa td{background:rgb(229 72 59/.14)}
 #toast.mal{background:#e5483b;color:#fff}
-.pagos input{max-width:130px}.saldo{color:#ffb4a8;font-weight:600}.saldo.ok{color:#9fd39a}
+.copok{margin-top:12px;color:#9fd39a;font-weight:500}.pagos input{max-width:130px}.saldo{color:#ffb4a8;font-weight:600}.saldo.ok{color:#9fd39a}
 .warn{background:rgb(255 147 30/.13);border-left:3px solid var(--or);border-radius:6px;padding:8px 12px;font-size:14px;margin:8px 0}
 .big{font:800 clamp(44px,7vw,80px)/1 "Nunito Sans";color:var(--or);margin:4px 0 12px}
 .qgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -537,7 +537,7 @@ function rAjustes(){const c=cfg.cnc,f=(k,l,o)=>`<label>${l}${o?sel('cnc|'+k,c[k]
  sec('laca','Laca','Precio de cabina por m² y de la laca por litro.',`${etab('finishes',[{k:'nombre',l:'Terminación',cls:'w'},{k:'precioM2',l:'Cabina $/m²',t:'n',priv:1},{k:'precioL',l:'Laca $/litro',t:'n',priv:1},{k:'rend',l:'Rinde m²/l',t:'n'},{k:'manos',l:'Manos',t:'n'}],cfg.finishes)}<div class="row"><button data-add="finishes">+ Terminación</button></div>`)+
  sec('herr','Herramientas','Las fresas y brocas del cargador automático (T = posición).',`${etab('tools',[{k:'t',l:'T',t:'n'},{k:'nombre',l:'Nombre',cls:'w'},{k:'tipo',l:'Tipo',t:'sel',o:()=>[['fresa','Fresa'],['broca','Broca']]},{k:'d',l:'Ø mm',t:'n'},{k:'rpm',l:'RPM',t:'n'},{k:'fxy',l:'Avance',t:'n'},{k:'fz',l:'Bajada',t:'n'},{k:'paso',l:'Prof. por pasada',t:'n'},{k:'so',l:'Solape %',t:'n'}],cfg.tools)}<div class="row"><button data-add="tools">+ Herramienta</button></div>
   <div class="set" style="margin-top:16px">${f('herrPerfil','Fresa para el contorno',fr)}${f('herrCajeado','Fresa para cajeados y agujeros',fr)}${f('herrRanura','Fresa para ranuras',fr)}</div>`)+
- (ROL.admin?claveSec(sec):'')+(!ROL.admin?'':sec('doc','Presupuesto para el cliente','Lo que trae cada presupuesto nuevo.',`<div class="set"><label>Validez${inp('dcfg|validez',cfg.doc.validez)}</label><label>Último Nº usado${inp('dcfg|ultimo',cfg.doc.ultimo,1)}</label></div>
+ (ROL.admin?copiaSec(sec):'')+(ROL.admin?claveSec(sec):'')+(!ROL.admin?'':sec('doc','Presupuesto para el cliente','Lo que trae cada presupuesto nuevo.',`<div class="set"><label>Validez${inp('dcfg|validez',cfg.doc.validez)}</label><label>Último Nº usado${inp('dcfg|ultimo',cfg.doc.ultimo,1)}</label></div>
   <div class="doced"><label class="col">Observaciones y/o condiciones<textarea data-fk="dcfg|obs" rows="3" lang="es" spellcheck="true">${esc(cfg.doc.obs)}</textarea></label><label class="col">Forma de pago<textarea data-fk="dcfg|pago" rows="2" lang="es" spellcheck="true">${esc(cfg.doc.pago)}</textarea></label></div>`))+
  sec('herrajes','Herrajes (Häfele · Blum · Genifix)','Las medidas estándar de los herrajes que más usan.',`${etab('herrajes',[{k:'marca',l:'Marca'},{k:'nombre',l:'Herraje',cls:'w'},{k:'uso',l:'Uso'},{k:'medidas',l:'Medidas',cls:'w'}],cfg.herrajes)}<div class="row"><button data-add="herrajes">+ Herraje</button></div><p class="hint">Medidas típicas de catálogo: verificá con la ficha del modelo exacto que compran.</p>`)+
  sec('corte','Corte','Puentes, separación y referencias de la máquina.',`<div class="set"><label>Dejar puentes${sel('puentes|on',c.puentes.on?'1':'',[['1','Sí'],['','No']])}</label><label>Puentes por lado largo${inp('puentes|cant',c.puentes.cant,1)}</label><label>Ancho del puente mm${inp('puentes|ancho',c.puentes.ancho,1)}</label><label>Alto del puente mm${inp('puentes|alto',c.puentes.alto,1)}</label>
@@ -943,6 +943,22 @@ const ROL={clave:true,admin:false,listo:false};   // lo dice la portada (mm-logi
 function pedirClave(){MM.entrar({motivo:'Presupuesto y Clientes son de administración. Entrá con un usuario de administración.',cancelable:true,ir:PIDE,alCancelar:()=>{PIDE=''}})}
 function aplicarRol(){document.body.classList.toggle('personal',!ROL.admin)}
 async function rolListo(){await MM.listo;ROL.admin=MM.rol==='admin'||MM.rol==='todo';ROL.listo=true;aplicarRol()}
+/* ---------- copia de seguridad automática: la PC principal guarda una copia por día en la carpeta de Google Drive ---------- */
+const COP={e:null,ped:false,txt:null,msg:''};
+function copiaSec(sec){if(SRV.ok&&!COP.e&&!COP.ped)copiaCargar();
+ return sec('copias','Copia de seguridad automática','Una copia por día en tu Google Drive, por si se rompe la computadora.',`<div id="copiaBox">${copiaHtml()}</div>`)}
+async function copiaCargar(post){COP.ped=true;try{const r=await fetch(api('copias'),post?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(post)}:{cache:'no-store'});
+  if(r.ok)COP.e=await r.json();else COP.msg='No se pudo leer el estado de la copia.'}catch(e){COP.msg='No se pudo hablar con la PC del taller.'}COP.ped=false;const b=$('#copiaBox');if(b)b.innerHTML=copiaHtml()}
+function copiaHtml(){if(!SRV.ok)return`<p class="hint">Esta versión guarda en el navegador: la copia automática la hace la app instalada en la PC principal. Acá, bajá una copia a mano en Cartera → Más → Copia de seguridad.</p>`;
+ const e=COP.e;if(!e)return`<p class="muted">${esc(COP.msg||'Cargando…')}</p>`;
+ const cuando=e.ultima?new Date(e.ultima*1000).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'}):'';
+ const val=COP.txt??e.carpeta;
+ return`<p class="sub" style="margin:0 0 12px">La PC principal guarda sola <b>metromaderas_copia_FECHA.json</b> (un archivo por día, se actualiza un minuto después de cada cambio y quedan los últimos ${e.dias} días) con clientes, presupuestos, pagos, sueldos, gastos, trabajos y ajustes. Si esa carpeta es de <b>Google Drive para escritorio</b>, se sube sola a tu Drive.</p>
+  <div class="set"><label class="w" style="grid-column:1/-1">Carpeta donde se guarda (en la PC principal)<input id="copCarpeta" value="${esc(val)}" placeholder="${esc(e.drive?e.drive+'\\Metromaderas copias':'G:\\Mi unidad\\Metromaderas copias')}"></label></div>
+  <p class="hint">${e.carpeta?'':e.drive?`Sin carpeta elegida: se usa <b>${esc(e.usada)}</b>, dentro de tu Google Drive.`:'No se encontró Google Drive en esta PC: instalá Google Drive para escritorio o escribí una carpeta.'} Para usar una carpeta de tu Drive, abrila en el Explorador de Windows (unidad de Google Drive → Mi unidad → la carpeta), copiá la dirección de arriba y pegala acá.</p>
+  <div class="row"><button class="pri" data-copgu="1">Guardar carpeta y copiar ahora</button><button data-copya="1">Copiar ahora</button></div>
+  ${e.error?`<div class="err" style="margin-top:12px">⚠ ${esc(e.error)}</div>`:e.ultima?`<p class="copok">✓ Última copia: ${esc(cuando)} en <b>${esc(e.usada)}</b> · ${e.cantidad} copia${e.cantidad===1?'':'s'} guardada${e.cantidad===1?'':'s'}</p>`:''}
+  <p class="hint">Para volver a una copia: Cartera → Más → <b>Restaurar copia</b> y elegí el archivo del día que quieras.</p>`}
 function claveSec(sec){return sec('clave','Cuentas','Quién entra a la app.',
  `<table class="usr"><tbody><tr><td><b>Administración</b></td><td>Sólo Administración: pedidos, placas, presupuestos, cartera, resumen y ajustes.</td></tr>
  <tr><td><b>CNC</b></td><td>Sólo Diseño CNC.</td></tr></tbody></table>
@@ -983,6 +999,7 @@ function setFrom(el){const fk=el.dataset.fk,[o,k,kind]=target(fk);if(!o)return;
  else{let v=el.type==='checkbox'?el.checked:el.dataset.t==='n'?n(el.value):el.value;if(kind==='db'&&k==='abonado'&&fk.startsWith('pre|'))anotarPago(o,n(v)-n(o.abonado));if(fk.startsWith('puentes|on'))v=!!el.value;if(k==='cant'&&fk.startsWith('piezas'))v=Math.max(1,Math.round(v));o[k]=v}
  if(kind==='db'){o.mod=Date.now();saveDB();return}if(kind==='p')proj.ejemplo=false;save(kind)}
 document.addEventListener('input',e=>{const el=e.target;if(/^s(Fecha|Emp|Sueldo|Hx|Vh)$/.test(el.id)){RS.s[{sFecha:'fecha',sEmp:'emp',sSueldo:'sueldo',sHx:'hx',sVh:'vh'}[el.id]]=el.value;const x=numAR(RS.s.hx)*numAR(RS.s.vh);$('#sHxTot').textContent=money(x);$('#sTot').textContent=money(numAR(RS.s.sueldo)+x);return}if(/^g(Fecha|Rubro|Det|Monto)$/.test(el.id)){RS.g[{gFecha:'fecha',gRubro:'rubro',gDet:'detalle',gMonto:'monto'}[el.id]]=el.value;return}if(el.id==='cliQ'){CL.q=el.value;rClientes();return}if(el.id==='catQ'){CAT.q=el.value;rCat();return}if(!el.dataset?.fk)return;setFrom(el);if(el.dataset.fk==='pdoc|titulo'&&cfg.doc.modo!=='detalle'&&proj.doc.items.filter(x=>!/^IVA /.test(x.d)).length===1){proj.doc.items.find(x=>!/^IVA /.test(x.d)).d=tituloDoc();save('p');const ed=document.querySelector('[data-fk="doc|0|d"]');if(ed)ed.value=proj.doc.items[0].d}if(/^(doc|pdoc)\|/.test(el.dataset.fk)){rDocPrev();return}if(/^(cli|pre|dcfg)\|/.test(el.dataset.fk))return;if(el.type!=='checkbox'&&el.tagName!=='SELECT'){compute();rKpis()}});
+document.addEventListener('input',e=>{if(e.target.id==='copCarpeta')COP.txt=e.target.value});
 document.addEventListener('change',e=>{const el=e.target;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(el.id==='cliCuenta'){CL.cuenta=el.value;rClientes();return}if(el.id==='cliDeuda'){CL.deuda=el.checked;rClientes();return}if(el.id==='catMarca'||el.id==='catEsp'){CAT[el.id==='catMarca'?'marca':'esp']=el.value;rCat();return}if(el.id==='catStock'){CAT.stock=el.checked;rCat();return}if(el.id==='exH'){const h=cfg.herrajes[+el.value];if(h){proj.extras.push({desc:(h.marca?h.marca+' ':'')+h.nombre,monto:0});proj.ejemplo=false;save('p');renderAll()}return}if(el.id==='catQ')return;if(el.id==='bkIn'){if(el.files[0])restore(el.files[0]);el.value='';return}if(!el.dataset?.fk)return;setFrom(el);
  if(el.dataset.fk==='dcfg|modo'){const it=proj.doc.items;if(!it.length||confirm('¿Rearmar los ítems del presupuesto con esta forma? Se reemplazan los que hay.')){proj.doc.items=fillFromCalc();save('p')}rPres();return}if(/^(doc|pdoc|dcfg)\|/.test(el.dataset.fk)){if(el.dataset.fk==='pdoc|fecha')rDocPrev();return}if(/^(cli|pre)\|/.test(el.dataset.fk)){if(el.tagName==='SELECT'||el.dataset.fk.endsWith('|nombre')||el.dataset.fk.endsWith('|abonado'))setTimeout(rClientes,0);return}setTimeout(()=>renderAll(true),0)});
 document.addEventListener('click',e=>{document.querySelectorAll('details.mas[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
@@ -1012,6 +1029,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.copydoc){try{await navigator.clipboard.writeText(docText());toast('Copiado: pegalo en WhatsApp o en un mail')}catch(err){toast('No se pudo copiar')}return}
  if(d.rmodo){RS.modo=d.rmodo;RS.k=0;rResumen();return}
  if(d.rk){RS.k=Math.min(0,RS.k+ +d.rk);rResumen();return}
+ if(d.copgu){COP.txt=null;b.disabled=true;await copiaCargar({carpeta:$('#copCarpeta').value});toast(COP.e&&!COP.e.error?'Copia guardada':'No se pudo guardar la copia');return}
+ if(d.copya){b.disabled=true;await copiaCargar({});toast(COP.e&&!COP.e.error?'Copia guardada':'No se pudo guardar la copia');return}
  if(d.fccli){CL.open.add(d.fccli);location.hash='#clientes';return}if(d.gadd){agregarGasto();return}if(d.sadd){agregarSueldo();return}
  if(d.gdel){const g=DB.gastos[d.gdel];if(!g||!confirm(`¿Borrar el gasto de ${money(n(g.monto))}?`))return;delete DB.gastos[d.gdel];BORR.gastos.push(d.gdel);saveDB();rResumen();return}
  if(d.cltipo){CL.tipo=d.cltipo;rClientes();return}

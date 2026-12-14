@@ -40,8 +40,12 @@ versión 0.4.2, con lo del taller agregado encima.
     los pone en la plantilla de Metromaderas (en la ventana de impresión: *Guardar como PDF*).
   - *Guardar en Cartera* suma el presupuesto a la ficha del cliente: cuánto gastó y cuántos m² de
     placa y de laca lleva consumidos. Se exporta a planilla (CSV para Excel) y a copia de seguridad.
-  - Todo se guarda en esta PC, en `working-files\metromaderas`. Conviene copiar esa carpeta (o bajar
-    la copia de seguridad) cada tanto.
+  - Todo se guarda en esta PC, en `working-files\metromaderas`.
+  - **Copia de seguridad automática** (Ajustes → «Copia de seguridad automática»): la PC principal guarda sola
+    `metromaderas_copia_AAAA-MM-DD.json` (una por día, se rehace un minuto después de cada cambio, quedan 60
+    días) en la carpeta que se elija; si es una carpeta de **Google Drive para escritorio**, se sube sola a Drive.
+    Sin carpeta elegida usa `Mi unidad\Metromaderas copias`. Para volver a una copia: Cartera → Más →
+    *Restaurar copia*.
   - **Cuentas**: la app abre en la portada (Inicio), siempre sin sesión: el titular, la madera con la
     fresa y «Iniciar sesión» arriba a la derecha. Hay dos cuentas fijas: **Administración** entra sólo a
     Administración (pedido, placas, presupuesto, cartera, resumen y ajustes) y **CNC** sólo a Diseño CNC.
