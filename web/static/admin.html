@@ -37,6 +37,10 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--or)}
 .proj{display:flex;gap:8px;flex:1 1 380px;justify-content:flex-end;flex-wrap:wrap}
 .proj input{background:rgb(0 0 0/.18);border-color:#7a7a7a;max-width:250px}
 .proj button{background:transparent;border-color:#8a8a8a}
+.dits{display:flex;flex-direction:column;gap:12px;margin:14px 0}.dit{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:rgb(0 0 0/.12)}
+.ditr{display:flex;gap:10px;align-items:flex-end}.ditr label{display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:var(--muted)}.ditr .dtit{flex:1}.ditr .dtit input{font-size:17px;font-weight:600}
+.ditr .dcan{width:70px}.ditr .dimp{width:140px}.ditr .x{margin-bottom:6px}.ddesc{margin-top:10px;font-size:13.5px;color:var(--muted)}.ddesc textarea{width:100%;min-height:70px;resize:vertical;font-size:15px;line-height:1.45}
+.masdesc{margin-top:8px;background:transparent!important;border:1px dashed rgb(255 147 30/.45)!important;color:#ffab55!important;font-size:14px;padding:6px 12px}.masdesc:hover{background:rgb(255 147 30/.1)!important;border-color:#ff931e!important}
 .ptit{font:500 17px Jost;color:#ddd;max-width:46ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ptit b{color:#fff}
 #cliPaso{margin-bottom:18px}.cliForm{border-top-width:6px}.cliForm h2{display:flex;align-items:center;gap:12px;font-size:28px}
 .cpn{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--or);color:#111;font:700 20px Jost;font-style:normal}
@@ -733,12 +737,12 @@ const fFecha=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?`${+m[3]
 const fmtNro=v=>{const x=parseInt(v);return isFinite(x)?String(x).padStart(3,'0'):String(v||'')};
 const pesos=v=>'$ '+Math.round(n(v)).toLocaleString('es-AR');
 function normDoc(d){d=d||{};const D=cfg.doc||{};return{nro:String(d.nro??''),fecha:d.fecha||today(),validez:String(d.validez??D.validez??'30 días'),tel:String(d.tel??''),
- items:(d.items||[]).map(x=>({d:String(x.d??''),c:String(x.c??''),v:n(x.v)})),obs:String(d.obs??D.obs??''),pago:String(d.pago??D.pago??''),m2p:String(d.m2p??''),m2l:String(d.m2l??''),presuId:String(d.presuId??''),tipo:String(d.tipo??''),titulo:String(d.titulo??'')}}
+ items:(d.items||[]).map(x=>({d:String(x.d??''),c:String(x.c??''),v:n(x.v),desc:String(x.desc??''),...(x.ab?{ab:1}:{})})),obs:String(d.obs??D.obs??''),pago:String(d.pago??D.pago??''),m2p:String(d.m2p??''),m2l:String(d.m2l??''),presuId:String(d.presuId??''),tipo:String(d.tipo??''),titulo:String(d.titulo??'')}}
 function nextNro(){return Math.max(n(cfg.doc?.ultimo),...Object.values(DB.presus).map(p=>parseInt(p.nro)||0))+1}
 function asignarNro(){const k=nextNro();proj.doc.nro=String(k);cfg.doc.ultimo=k;save('c');save('p');return k}
 function calcM2(){return{p:proj.piezas.reduce((a,x)=>a+x.w*x.h*x.cant,0)/1e6,placas:R.placas.reduce((a,p)=>a+p.cant*p.g.mat.largo*p.g.mat.ancho,0)/1e6}}
 const findCli=nombre=>{const k=String(nombre||'').trim().toLowerCase();return k?Object.values(DB.clientes).find(c=>c.nombre.trim().toLowerCase()===k):null};
-const docItems=d=>d.items.filter(x=>x.d.trim()||n(x.v));
+const docItems=d=>d.items.filter(x=>x.d.trim()||(x.desc||'').trim()||n(x.v));
 function docData(){const d=proj.doc,c=findCli(proj.cliente),it=clone(docItems(d));
  return{nro:d.nro,fecha:d.fecha,validez:d.validez,cliente:proj.cliente,tel:d.tel||c?.tel||'',proyecto:proj.nombre,items:it,obs:d.obs,pago:d.pago,total:it.reduce((a,x)=>a+n(x.v),0)}}
 // Lo que ve el cliente: por defecto un solo ítem con el nombre del mueble (todo incluido); en "detallado",
@@ -760,12 +764,12 @@ function pdHtml(d,pre){
  const bx=(x,y,w,h,ex='')=>`position:absolute;left:${U(x)};top:${U(y)};${w!=null?`width:${U(w)};`:''}${h!=null?`height:${U(h)};`:''}${ex}`;
  const fs=(s,ex='')=>`font-size:${U(s)};${ex}`;
  const logo=(document.querySelector('#mmLogoFull')?.innerHTML||document.querySelector('.mmlogo svg')?.outerHTML||'').replace(/mmg/g,pre+'g').replace('role="img"','aria-hidden="true"').replace(/<svg /,`<svg style="width:${U(118)};height:auto;display:block" `);
- const it=d.items,wrap=s=>Math.max(1,Math.ceil(String(s).length/68));let need=it.reduce((a,x)=>a+wrap(x.d),0);
+ const it=d.items,wrap=s=>Math.max(1,Math.ceil(String(s).length/68)),dl=x=>String(x.desc||'').trim()?String(x.desc).trim().split('\n').reduce((a,l)=>a+wrap(l),0):0,alto=x=>wrap(x.d)+dl(x);let need=it.reduce((a,x)=>a+alto(x),0);
  const nRows=Math.max(19,need),rh=Math.min(23.3,560/(nRows+1.6)),y0=331;let h='';
  for(let i=0;i<nRows;i++){const y=y0+(i+1)*rh;h+=`<i style="${bx(26,y,332,0,'border-top:'+U(.8)+' solid #cfcfcf')}"></i><i style="${bx(373,y,79,0,'border-top:'+U(.8)+' solid #cfcfcf')}"></i><i style="${bx(470,y,81,0,'border-top:'+U(.8)+' solid #cfcfcf')}"></i>`}
  let r=0;const cell=`line-height:${U(rh)};${fs(Math.min(8.2,rh*.36))}`;
- for(const x of it){const k=wrap(x.d),y=y0+r*rh+rh*.12;
-  h+=`<div style="${bx(26,y,332,k*rh,cell+'overflow:hidden')}">${esc(x.d)}</div><div style="${bx(373,y+(k-1)*rh,79,rh,cell+'text-align:center')}">${esc(x.c)}</div><div style="${bx(466,y+(k-1)*rh,85,rh,cell+'text-align:right;white-space:nowrap')}">${n(x.v)?pesos(x.v):''}</div>`;r+=k}
+ for(const x of it){const k=alto(x),k0=wrap(x.d),y=y0+r*rh+rh*.12,ds=String(x.desc||'').trim();
+  h+=`<div style="${bx(26,y,332,k*rh,cell+'overflow:hidden')}">${ds?`<b style="font-weight:700">${esc(x.d)}</b><div style="white-space:pre-line;color:#444">${esc(ds)}</div>`:esc(x.d)}</div><div style="${bx(373,y+(k0-1)*rh,79,rh,cell+'text-align:center')}">${esc(x.c)}</div><div style="${bx(466,y+(k0-1)*rh,85,rh,cell+'text-align:right;white-space:nowrap')}">${n(x.v)?pesos(x.v):''}</div>`;r+=k}
  const yt=y0+nRows*rh+7;
  h+=`<div style="${bx(373,yt,178,20,'background:#5f5f5f;color:#fff;border-radius:'+U(4)+';display:flex;justify-content:space-between;align-items:center;padding:0 '+U(9)+';box-sizing:border-box;'+fs(8.4,'font-weight:700'))}"><span>TOTAL</span><span>${pesos(d.total)}</span></div>`;
  const lab=(x,y,t)=>`<div style="${bx(x,y,null,null,fs(7.2,'letter-spacing:.02em'))}">${t}</div>`,val=(x,y,t)=>`<div style="${bx(x,y-1,null,null,fs(8.4,'white-space:nowrap'))}">${esc(t)}</div>`;
@@ -796,8 +800,9 @@ function docPanel(){const d=proj.doc,M=calcM2();
  <div class="docgrid"><div class="doced">
   <div class="set"><label>Presupuesto Nº${inp('pdoc|nro',d.nro,0,'',fmtNro(nextNro())+' (automático)')}</label><label>Fecha<input type="date" data-fk="pdoc|fecha" value="${esc(d.fecha)}"></label><label>Validez${inp('pdoc|validez',d.validez)}</label><label>Teléfono${inp('pdoc|tel',d.tel,0,'',findCli(proj.cliente)?.tel||'Teléfono del cliente')}</label><label>Tipo de cliente${(c=>c?sel(`cli|${c.id}|tipo`,tipoDe(c),TIPOS):sel('pdoc|tipo',d.tipo||'particular',TIPOS))(findCli(proj.cliente))}</label></div>
   <div class="set"><label>Cómo se presenta${sel('dcfg|modo',cfg.doc.modo==='detalle'?'detalle':'mueble',[['mueble','Un solo ítem: el mueble'],['detalle','Detallado (materiales, laca…)']])}</label>${cfg.doc.modo==='detalle'?'':`<label class="w2">Nombre del mueble para el cliente${inp('pdoc|titulo',d.titulo,0,'',tituloDoc())}</label>`}</div>
-  <div class="row"><button data-docfill="1">Traer del cálculo</button><button data-add="docitems">+ Ítem</button><span class="hint" style="margin:0">Total del presupuesto: <b id="docTot" style="color:var(--or)"></b></span></div>
-  ${d.items.length?etab('doc',[{k:'d',l:'Ítem',cls:'w'},{k:'c',l:'Cant.',cls:'c'},{k:'v',l:'Importe',t:'n'}],d.items):'<p class="muted">Todavía no hay ítems: traelos del cálculo, agregalos uno por uno o escribilos de corrido.</p>'}
+  <div class="row"><button data-docfill="1">Traer del cálculo</button><button class="pri" data-add="docitems">+ Mueble</button><span class="hint" style="margin:0">Total del presupuesto: <b id="docTot" style="color:var(--or)"></b></span></div>
+  ${d.items.length?`<div class="dits">${d.items.map((x,i)=>`<div class="dit"><div class="ditr"><label class="dtit">Mueble${inp(`doc|${i}|d`,x.d,0,'','Ej.: Placard dormitorio principal')}</label><label class="dcan">Cant.${inp(`doc|${i}|c`,x.c,0,'','1')}</label><label class="dimp">Importe${inp(`doc|${i}|v`,x.v||'',1,'','$ 0')}</label><button class="x" data-del="doc|${i}" aria-label="Borrar mueble">✕</button></div>
+   ${x.desc||x.ab?`<label class="col ddesc">Descripción<textarea data-fk="doc|${i}|desc" rows="${Math.max(3,Math.min(10,String(x.desc).split('\n').length+1))}" spellcheck="true" lang="es" placeholder="Pegá o escribí la descripción del mueble: materiales, medidas, terminación, herrajes…">${esc(x.desc)}</textarea></label>`:`<button class="masdesc" data-docdesc="${i}">+ Descripción</button>`}</div>`).join('')}</div>`:'<p class="muted">Todavía no hay muebles: tocá <b>+ Mueble</b> para cargarlo a mano, o traelos del cálculo.</p>'}
   <details class="code"${d.items.length?'':' open'}><summary>Escribirlo de corrido</summary><p class="hint">Un ítem por renglón. El importe al final y la cantidad con "x2" se separan solos. Ej.: <i>Bajo mesada 1,20 m laqueado blanco x1 $ 450.000</i></p>
    <textarea id="libre" spellcheck="true" lang="es" rows="5" aria-label="Presupuesto escrito de corrido"></textarea><div class="row"><button data-libre="1">Pasar a la lista</button></div></details>
   <label class="col">Observaciones y/o condiciones<textarea data-fk="pdoc|obs" spellcheck="true" lang="es" rows="3">${esc(d.obs)}</textarea></label>
@@ -807,12 +812,12 @@ function docPanel(){const d=proj.doc,M=calcM2();
   <p class="hint">Exportar PDF abre la ventana de impresión: elegí <b>Guardar como PDF</b>. El corrector usa LanguageTool por internet.</p>
  </div><div class="pdwrap"><div id="docPrev"></div></div></div></div>`}
 function docText(){const D=docData();return[`PRESUPUESTO METROMADERAS${D.nro?' N° '+fmtNro(D.nro):''}`,D.cliente?`Cliente: ${D.cliente}`:'',`Proyecto: ${D.proyecto}`,`Fecha: ${fFecha(D.fecha)} · Validez: ${D.validez}`,'',
- ...D.items.map(x=>`• ${x.d}${x.c?' (x'+x.c+')':''}${n(x.v)?': '+pesos(x.v):''}`),'',`TOTAL: ${pesos(D.total)}`,D.obs?'\nObservaciones: '+D.obs:'',D.pago?'Forma de pago: '+D.pago:''].filter(x=>x!=='').join('\n')}
+ ...D.items.map(x=>`• ${x.d}${x.c?' (x'+x.c+')':''}${n(x.v)?': '+pesos(x.v):''}${String(x.desc||'').trim()?'\n  '+String(x.desc).trim().replace(/\n/g,'\n  '):''}`),'',`TOTAL: ${pesos(D.total)}`,D.obs?'\nObservaciones: '+D.obs:'',D.pago?'Forma de pago: '+D.pago:''].filter(x=>x!=='').join('\n')}
 
 /* corrector: LanguageTool (gratis, sin clave, español) */
 let ltUndo=null;
 const LT_OK=()=>new Set(['metromaderas','faplac','egger','blum','hafele','häfele','genifix','minifix','confirmat','mdf','melamina','melaminas','laqueado','laqueada','laqueadas','laqueados','bajo mesada','tapacanto','tapacantos','poliuretánica','poliuretánico','poliuretánicas',...[...cfg.materials,...cfg.finishes,...(cfg.herrajes||[])].flatMap(m=>m.nombre.toLowerCase().split(/[\s()]+/)),...(cfg.herrajes||[]).map(h=>h.marca.toLowerCase())]);
-async function corregir(){const d=proj.doc,f=[];d.items.forEach(x=>x.d.trim()&&f.push([x,'d']));for(const k of['obs','pago'])d[k].trim()&&f.push([d,k]);
+async function corregir(){const d=proj.doc,f=[];d.items.forEach(x=>{x.d.trim()&&f.push([x,'d']);(x.desc||'').trim()&&f.push([x,'desc'])});for(const k of['obs','pago'])d[k].trim()&&f.push([d,k]);
  const lib=$('#libre'),libre=lib?.value.trim()?lib.value:'';const parts=f.map(([o,k])=>o[k]);if(libre)parts.push(libre);
  if(!parts.length)return toast('No hay texto para corregir');const out=$('#ltRes');out.textContent='Corrigiendo…';
  let res;try{const r=await fetch('https://api.languagetool.org/v2/check',{method:'POST',body:new URLSearchParams({text:parts.join('\n\n'),language:'es',level:'default'})});if(!r.ok)throw new Error(r.status);res=await r.json()}
@@ -1033,7 +1038,11 @@ function setFrom(el){const fk=el.dataset.fk,[o,k,kind]=target(fk);if(!o)return;
 document.addEventListener('input',e=>{const el=e.target;if(/^s(Fecha|Emp|Sueldo|Hx|Vh)$/.test(el.id)){RS.s[{sFecha:'fecha',sEmp:'emp',sSueldo:'sueldo',sHx:'hx',sVh:'vh'}[el.id]]=el.value;const x=numAR(RS.s.hx)*numAR(RS.s.vh);$('#sHxTot').textContent=money(x);$('#sTot').textContent=money(numAR(RS.s.sueldo)+x);return}if(/^g(Fecha|Rubro|Det|Monto)$/.test(el.id)){RS.g[{gFecha:'fecha',gRubro:'rubro',gDet:'detalle',gMonto:'monto'}[el.id]]=el.value;return}if(el.id==='cliQ'){CL.q=el.value;rClientes();return}if(el.id==='catQ'){CAT.q=el.value;rCat();return}if(!el.dataset?.fk)return;setFrom(el);if(el.dataset.fk==='pdoc|titulo'&&cfg.doc.modo!=='detalle'&&proj.doc.items.filter(x=>!/^IVA /.test(x.d)).length===1){proj.doc.items.find(x=>!/^IVA /.test(x.d)).d=tituloDoc();save('p');const ed=document.querySelector('[data-fk="doc|0|d"]');if(ed)ed.value=proj.doc.items[0].d}if(/^(doc|pdoc)\|/.test(el.dataset.fk)){rDocPrev();return}if(/^(cli|pre|dcfg)\|/.test(el.dataset.fk))return;if(el.type!=='checkbox'&&el.tagName!=='SELECT'){compute();rKpis()}});
 document.addEventListener('input',e=>{if(e.target.id==='copCarpeta')COP.txt=e.target.value;if(e.target.id==='cpCli')cpSugerir()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^cp(Cli|Tel|Nom)$/.test(e.target.id)){e.preventDefault();cpGuardar()}});
-document.addEventListener('change',e=>{const el=e.target;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(el.id==='cliCuenta'){CL.cuenta=el.value;rClientes();return}if(el.id==='cliDeuda'){CL.deuda=el.checked;rClientes();return}if(el.id==='catMarca'||el.id==='catEsp'){CAT[el.id==='catMarca'?'marca':'esp']=el.value;rCat();return}if(el.id==='catStock'){CAT.stock=el.checked;rCat();return}if(el.id==='exH'){const h=cfg.herrajes[+el.value];if(h){proj.extras.push({desc:(h.marca?h.marca+' ':'')+h.nombre,monto:0});proj.ejemplo=false;save('p');renderAll()}return}if(el.id==='catQ')return;if(el.id==='bkIn'){if(el.files[0])restore(el.files[0]);el.value='';return}if(!el.dataset?.fk)return;setFrom(el);
+// «3 bajo mesadas con piedra» → Cant. 3 y «Bajo mesadas con piedra» (al salir del casillero del mueble)
+function cantDelTitulo(el){const m=/^doc\|(\d+)\|d$/.exec(el.dataset.fk||'');if(!m)return false;const x=proj.doc.items[+m[1]];if(!x)return false;
+ const r=/^\s*(\d{1,3})\s*(?:x|×|u\.?|un\.?|unidades?|uds?\.?)?\s+(?!(?:mm|cm|m|mts?|metros?|cm2|m2|m²|kg|lts?|%)\b)(\S.*)$/i.exec(x.d);if(!r||!+r[1])return false;
+ x.c=String(+r[1]);x.d=r[2].trim().charAt(0).toUpperCase()+r[2].trim().slice(1);proj.ejemplo=false;save('p');rPres();return true}
+document.addEventListener('change',e=>{const el=e.target;if(cantDelTitulo(el))return;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(el.id==='cliCuenta'){CL.cuenta=el.value;rClientes();return}if(el.id==='cliDeuda'){CL.deuda=el.checked;rClientes();return}if(el.id==='catMarca'||el.id==='catEsp'){CAT[el.id==='catMarca'?'marca':'esp']=el.value;rCat();return}if(el.id==='catStock'){CAT.stock=el.checked;rCat();return}if(el.id==='exH'){const h=cfg.herrajes[+el.value];if(h){proj.extras.push({desc:(h.marca?h.marca+' ':'')+h.nombre,monto:0});proj.ejemplo=false;save('p');renderAll()}return}if(el.id==='catQ')return;if(el.id==='bkIn'){if(el.files[0])restore(el.files[0]);el.value='';return}if(!el.dataset?.fk)return;setFrom(el);
  if(el.dataset.fk==='dcfg|modo'){const it=proj.doc.items;if(!it.length||confirm('¿Rearmar los ítems del presupuesto con esta forma? Se reemplazan los que hay.')){proj.doc.items=fillFromCalc();save('p')}rPres();return}if(/^(doc|pdoc|dcfg)\|/.test(el.dataset.fk)){if(el.dataset.fk==='pdoc|fecha')rDocPrev();return}if(/^(cli|pre)\|/.test(el.dataset.fk)){if(el.tagName==='SELECT'||el.dataset.fk.endsWith('|nombre')||el.dataset.fk.endsWith('|abonado'))setTimeout(rClientes,0);return}setTimeout(()=>renderAll(true),0)});
 document.addEventListener('click',e=>{document.querySelectorAll('details.mas[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.id==='catBox'){CAT.open=d.open;rCat();return}if(!d.dataset)return;if(d.dataset.sec)d.open?openSec.add(d.dataset.sec):openSec.delete(d.dataset.sec);
@@ -1043,7 +1052,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.del){const [l,i]=d.del.split('|');const arr=l==='piezas'?proj.piezas:l==='extras'?proj.extras:l==='doc'?proj.doc.items:cfg[l];if(l==='piezas')undoBuf=clone(proj.piezas);if(l==='tools'&&arr.length<=1)return toast('Dejá al menos una herramienta');arr.splice(+i,1);save(l==='piezas'||l==='extras'||l==='doc'?'p':'c');renderAll();return}
  if(d.add){if(d.add==='extras')proj.extras.push({desc:'',monto:0});if(d.add==='materials')cfg.materials.push({id:uid(),nombre:'Nuevo material',esp:18,largo:2600,ancho:1830,precio:0});
   if(d.add==='tools')cfg.tools.push({t:Math.max(0,...cfg.tools.map(t=>+t.t))+1,nombre:'Nueva fresa',tipo:'fresa',d:6,rpm:18000,fxy:3000,fz:1000,paso:5,so:40});if(d.add==='finishes')cfg.finishes.push({id:uid(),nombre:'Nueva terminación',precioM2:0,rend:8,precioL:0,manos:2});
-  if(d.add==='herrajes')cfg.herrajes.push({marca:'',nombre:'Nuevo herraje',uso:'',medidas:''});if(d.add==='docitems')proj.doc.items.push({d:'',c:'',v:0});
+  if(d.add==='herrajes')cfg.herrajes.push({marca:'',nombre:'Nuevo herraje',uso:'',medidas:''});if(d.add==='docitems')proj.doc.items.push({d:'',c:'1',v:0,desc:''});
   save(d.add==='extras'||d.add==='docitems'?'p':'c');renderAll();return}
  if(d.ops){openOps.has(d.ops)?openOps.delete(d.ops):openOps.add(d.ops);rPiezas();return}
  if(d.addop){const [i,t]=d.addop.split('|'),p=proj.piezas[i];p.ops.push(t==='agujero'?{tipo:t,x:37,y:32,d:5,prof:12}:t==='cajeado'?{tipo:t,x:20,y:20,w:100,h:50,prof:6}:{tipo:t,x1:0,y1:20,x2:p.w,y2:20,ancho:6,prof:8});save('p');renderAll();return}
@@ -1066,6 +1075,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.copya){b.disabled=true;await copiaCargar({});toast(COP.e&&!COP.e.error?'Copia guardada':'No se pudo guardar la copia');return}
  if(d.cpok){cpGuardar();return}if(d.cpedit){CP.edit=true;rCliPaso();$('#cpCli')?.focus();return}if(d.cpno){CP.edit=false;rCliPaso();return}
  if(d.cptipo){document.querySelectorAll('[data-cptipo]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});return}
+ if(d.docdesc!=null){const x=proj.doc.items[+d.docdesc];if(x){x.ab=1;save('p');rPres();$(`[data-fk="doc|${d.docdesc}|desc"]`)?.focus()}return}
  if(d.fccli){CL.open.add(d.fccli);location.hash='#clientes';return}if(d.gadd){agregarGasto();return}if(d.sadd){agregarSueldo();return}
  if(d.gdel){const g=DB.gastos[d.gdel];if(!g||!confirm(`¿Borrar el gasto de ${money(n(g.monto))}?`))return;delete DB.gastos[d.gdel];BORR.gastos.push(d.gdel);saveDB();rResumen();return}
  if(d.cltipo){CL.tipo=d.cltipo;rClientes();return}
