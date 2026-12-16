@@ -37,6 +37,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--or)}
 .proj{display:flex;gap:8px;flex:1 1 380px;justify-content:flex-end;flex-wrap:wrap}
 .proj input{background:rgb(0 0 0/.18);border-color:#7a7a7a;max-width:250px}
 .proj button{background:transparent;border-color:#8a8a8a}
+.tottog{font-weight:700;letter-spacing:.04em;border:1px solid #6b6b6b!important;background:transparent!important;color:#bbb!important}.tottog.on{border-color:var(--or)!important;color:var(--or)!important;background:rgb(255 147 30/.1)!important}
 .dfill{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 14px;margin-bottom:14px;border:1px solid rgb(255 147 30/.35);border-radius:10px;background:rgb(255 147 30/.06)}.dfill button{font-size:17px;padding:11px 18px}
 .dits{display:flex;flex-direction:column;gap:12px;margin:14px 0}.dit{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:rgb(0 0 0/.12)}
 .ditr{display:flex;gap:10px;align-items:flex-end}.ditr label{display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:var(--muted)}.ditr .dtit{flex:1}.ditr .dtit input{font-size:17px;font-weight:600}
@@ -753,14 +754,14 @@ const fFecha=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?`${+m[3]
 const fmtNro=v=>{const x=parseInt(v);return isFinite(x)?String(x).padStart(3,'0'):String(v||'')};
 const pesos=v=>'$ '+Math.round(n(v)).toLocaleString('es-AR');
 function normDoc(d){d=d||{};const D=cfg.doc||{};return{nro:String(d.nro??''),fecha:d.fecha||today(),validez:String(d.validez??D.validez??'30 días'),tel:String(d.tel??''),
- items:(d.items||[]).map(x=>({d:String(x.d??''),c:String(x.c??''),v:n(x.v),desc:String(x.desc??''),...(x.ab?{ab:1}:{})})),obs:String(d.obs??D.obs??''),pago:String(d.pago??D.pago??''),m2p:String(d.m2p??''),m2l:String(d.m2l??''),presuId:String(d.presuId??''),tipo:String(d.tipo??''),titulo:String(d.titulo??'')}}
+ items:(d.items||[]).map(x=>({d:String(x.d??''),c:String(x.c??''),v:n(x.v),desc:String(x.desc??''),...(x.ab?{ab:1}:{})})),obs:String(d.obs??D.obs??''),pago:String(d.pago??D.pago??''),m2p:String(d.m2p??''),m2l:String(d.m2l??''),presuId:String(d.presuId??''),tipo:String(d.tipo??''),titulo:String(d.titulo??''),sinTotal:!!d.sinTotal}}
 function nextNro(){return Math.max(n(cfg.doc?.ultimo),...Object.values(DB.presus).map(p=>parseInt(p.nro)||0))+1}
 function asignarNro(){const k=nextNro();proj.doc.nro=String(k);cfg.doc.ultimo=k;save('c');save('p');return k}
 function calcM2(){return{p:proj.piezas.reduce((a,x)=>a+x.w*x.h*x.cant,0)/1e6,placas:R.placas.reduce((a,p)=>a+p.cant*p.g.mat.largo*p.g.mat.ancho,0)/1e6}}
 const findCli=nombre=>{const k=String(nombre||'').trim().toLowerCase();return k?Object.values(DB.clientes).find(c=>c.nombre.trim().toLowerCase()===k):null};
 const docItems=d=>d.items.filter(x=>x.d.trim()||(x.desc||'').trim()||n(x.v));
 function docData(){const d=proj.doc,c=findCli(proj.cliente),it=clone(docItems(d));
- return{nro:d.nro,fecha:d.fecha,validez:d.validez,cliente:proj.cliente,tel:d.tel||c?.tel||'',proyecto:proj.nombre,items:it,obs:d.obs,pago:d.pago,total:it.reduce((a,x)=>a+n(x.v),0)}}
+ return{sinTotal:!!d.sinTotal,nro:d.nro,fecha:d.fecha,validez:d.validez,cliente:proj.cliente,tel:d.tel||c?.tel||'',proyecto:proj.nombre,items:it,obs:d.obs,pago:d.pago,total:it.reduce((a,x)=>a+n(x.v),0)}}
 // Lo que ve el cliente: por defecto un solo ítem con el nombre del mueble (todo incluido); en "detallado",
 // materiales, mecanizado, laca y extras, sin medidas ni espesores de las placas.
 const tituloDoc=()=>proj.doc.titulo.trim()||proj.nombre.replace(/\s*\(ejemplo\)\s*$/,'').trim()||'Mueble a medida';
@@ -797,7 +798,7 @@ function pdHtml(d,pre){
  for(const x of it){const k=alto(x),k0=wrap(x.d),y=y0+r*rh+rh*.12,ds=String(x.desc||'').trim();
   h+=`<div style="${bx(26,y,332,k*rh,cell+'overflow:hidden')}">${ds?`<b style="font-weight:700">${esc(x.d)}</b><div style="white-space:pre-line;color:#444">${esc(ds)}</div>`:esc(x.d)}</div><div style="${bx(373,y+(k0-1)*rh,79,rh,cell+'text-align:center')}">${esc(x.c)}</div><div style="${bx(466,y+(k0-1)*rh,85,rh,cell+'text-align:right;white-space:nowrap')}">${n(x.v)?pesos(x.v):''}</div>`;r+=k}
  const yt=y0+nRows*rh+7;
- h+=`<div style="${bx(373,yt,178,20,'background:#5f5f5f;color:#fff;border-radius:'+U(4)+';display:flex;justify-content:space-between;align-items:center;padding:0 '+U(9)+';box-sizing:border-box;'+fs(8.4,'font-weight:700'))}"><span>TOTAL</span><span>${pesos(d.total)}</span></div>`;
+ if(!d.sinTotal)h+=`<div style="${bx(373,yt,178,20,'background:#5f5f5f;color:#fff;border-radius:'+U(4)+';display:flex;justify-content:space-between;align-items:center;padding:0 '+U(9)+';box-sizing:border-box;'+fs(8.4,'font-weight:700'))}"><span>TOTAL</span><span>${pesos(d.total)}</span></div>`;
  const lab=(x,y,t)=>`<div style="${bx(x,y,null,null,fs(7.2,'letter-spacing:.02em'))}">${t}</div>`,val=(x,y,t)=>`<div style="${bx(x,y-1,null,null,fs(8.4,'white-space:nowrap'))}">${esc(t)}</div>`;
  const head=`<div style="${bx(0,0,576,84,'background:linear-gradient(100deg,#535353 0%,#5f5f5f 55%,#585858 100%)')}"></div>
  <svg viewBox="0 0 576 84" preserveAspectRatio="none" style="${bx(0,0,576,84)}" aria-hidden="true"><path d="M398 84 L452 0" stroke="#7a7a7a" stroke-width=".8"/><path d="M446 84 L500 0 L540 0 L486 84Z" fill="#ff931e"/><path d="M486 84 L540 0 L556 0 L502 84Z" fill="#4b4b4b"/><path d="M502 84 L556 0 L576 0 L576 22 L536 84Z" fill="#ff931e"/><path d="M536 84 L576 22 L576 84Z" fill="#4b4b4b"/></svg>
@@ -827,7 +828,7 @@ function docPanel(){const d=proj.doc,M=calcM2();
   <div class="dfill"><button class="pri" data-docfill="1">⤓ Traer del cálculo</button><span class="hint" style="margin:0">Arma los ítems con los muebles y piezas cargados en Pedido. O cargalos a mano con <b>+ Mueble</b>.</span></div>
   <div class="set"><label>Presupuesto Nº${inp('pdoc|nro',d.nro,0,'',fmtNro(nextNro())+' (automático)')}</label><label>Fecha<input type="date" data-fk="pdoc|fecha" value="${esc(d.fecha)}"></label><label>Validez${inp('pdoc|validez',d.validez)}</label><label>Teléfono${inp('pdoc|tel',d.tel,0,'',findCli(proj.cliente)?.tel||'Teléfono del cliente')}</label><label>Tipo de cliente${(c=>c?sel(`cli|${c.id}|tipo`,tipoDe(c),TIPOS):sel('pdoc|tipo',d.tipo||'particular',TIPOS))(findCli(proj.cliente))}</label></div>
   <div class="set"><label>Cómo se presenta${sel('dcfg|modo',cfg.doc.modo==='detalle'?'detalle':'mueble',[['mueble','Un solo ítem: el mueble'],['detalle','Detallado (materiales, laca…)']])}</label>${cfg.doc.modo==='detalle'?'':`<label class="w2">Nombre del mueble para el cliente${inp('pdoc|titulo',d.titulo,0,'',tituloDoc())}</label>`}</div>
-  <div class="row"><button class="pri" data-add="docitems">+ Mueble</button><span class="hint" style="margin:0">Total del presupuesto: <b id="docTot" style="color:var(--or)"></b></span></div>
+  <div class="row"><button class="pri" data-add="docitems">+ Mueble</button><button class="tottog${d.sinTotal?'':' on'}" data-tottog="1" aria-pressed="${!d.sinTotal}" title="Apagalo cuando el presupuesto va por opciones (distintos materiales) y no se tienen que sumar">${d.sinTotal?'☐':'☑'} TOTAL</button><span class="hint" style="margin:0">${d.sinTotal?'Sin total: cada ítem va como una opción aparte, no se suman.':'Total del presupuesto: <b id="docTot" style="color:var(--or)"></b>'}</span></div>
   ${d.items.length?`<div class="dits">${d.items.map((x,i)=>`<div class="dit"><div class="ditr"><label class="dtit">Mueble${inp(`doc|${i}|d`,x.d,0,'','Ej.: Placard dormitorio principal')}</label><label class="dcan">Cant.${inp(`doc|${i}|c`,x.c,0,'','1')}</label><label class="dimp">Importe${inp(`doc|${i}|v`,x.v||'',1,'','$ 0')}</label><button class="x" data-del="doc|${i}" aria-label="Borrar mueble">✕</button></div>
    ${x.desc||x.ab?`<label class="col ddesc">Descripción<textarea data-fk="doc|${i}|desc" rows="${Math.max(3,Math.min(10,String(x.desc).split('\n').length+1))}" spellcheck="true" lang="es" placeholder="Pegá o escribí la descripción del mueble: materiales, medidas, terminación, herrajes…">${esc(x.desc)}</textarea></label>`:`<button class="masdesc" data-docdesc="${i}">+ Descripción</button>`}</div>`).join('')}</div>`:'<p class="muted">Todavía no hay muebles: tocá <b>+ Mueble</b> para cargarlo a mano, o traelos del cálculo.</p>'}
   <details class="code"${d.items.length?'':' open'}><summary>Escribirlo de corrido</summary><p class="hint">Un ítem por renglón. El importe al final y la cantidad con "x2" se separan solos. Ej.: <i>Bajo mesada 1,20 m laqueado blanco x1 $ 450.000</i></p>
@@ -839,7 +840,7 @@ function docPanel(){const d=proj.doc,M=calcM2();
   <p class="hint">Exportar PDF abre la ventana de impresión: elegí <b>Guardar como PDF</b>. El corrector usa LanguageTool por internet.</p>
  </div><div class="pdwrap"><div id="docPrev"></div></div></div></div>`}
 function docText(){const D=docData();return[`PRESUPUESTO METROMADERAS${D.nro?' N° '+fmtNro(D.nro):''}`,D.cliente?`Cliente: ${D.cliente}`:'',`Proyecto: ${D.proyecto}`,`Fecha: ${fFecha(D.fecha)} · Validez: ${D.validez}`,'',
- ...D.items.map(x=>`• ${x.d}${x.c?' (x'+x.c+')':''}${n(x.v)?': '+pesos(x.v):''}${String(x.desc||'').trim()?'\n  '+String(x.desc).trim().replace(/\n/g,'\n  '):''}`),'',`TOTAL: ${pesos(D.total)}`,D.obs?'\nObservaciones: '+D.obs:'',D.pago?'Forma de pago: '+D.pago:''].filter(x=>x!=='').join('\n')}
+ ...D.items.map(x=>`• ${x.d}${x.c?' (x'+x.c+')':''}${n(x.v)?': '+pesos(x.v):''}${String(x.desc||'').trim()?'\n  '+String(x.desc).trim().replace(/\n/g,'\n  '):''}`),'',D.sinTotal?'(Cada ítem es una opción: elegí la que prefieras.)':`TOTAL: ${pesos(D.total)}`,D.obs?'\nObservaciones: '+D.obs:'',D.pago?'Forma de pago: '+D.pago:''].filter(x=>x!=='').join('\n')}
 
 /* corrector: LanguageTool (gratis, sin clave, español) */
 let ltUndo=null;
@@ -1103,6 +1104,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.cpok){cpGuardar();return}if(d.cpedit){CP.edit=true;rCliPaso();$('#cpCli')?.focus();return}if(d.cpno){CP.edit=false;rCliPaso();return}
  if(d.cptipo){document.querySelectorAll('[data-cptipo]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});return}
  if(d.docdesc!=null){const x=proj.doc.items[+d.docdesc];if(x){x.ab=1;save('p');rPres();$(`[data-fk="doc|${d.docdesc}|desc"]`)?.focus()}return}
+ if(d.tottog){proj.doc.sinTotal=!proj.doc.sinTotal;save('p');rPres();toast(proj.doc.sinTotal?'El presupuesto sale sin TOTAL':'El presupuesto sale con TOTAL');return}
  if(d.addpz){nuevaPieza(d.addpz);return}
  if(d.delmb!=null){const m=proj.muebles[+d.delmb];if(!m)return;const L=proj.piezas.filter(p=>p.mueble===m.id);
   if(L.length&&!confirm(`¿Borrar «${m.nombre||'el mueble'}» y sus ${L.length} pieza${L.length>1?'s':''}?`))return;
