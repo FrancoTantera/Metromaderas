@@ -5,6 +5,16 @@ rem asi los cambios que le hagamos quedan. Al abrir, se actualiza solo desde Git
 rem (sin tocar working-files, donde estan los clientes y presupuestos). Abre http://localhost:8000 en el navegador.
 title Lamina - Metromaderas
 cd /d "%~dp0"
+if not exist "%~dp0pyproject.toml" (
+  echo.
+  echo Este archivo esta solo, sin el resto del programa.
+  echo Pasa cuando se abre desde adentro del zip sin descomprimirlo, o cuando el .bat quedo
+  echo en otra carpeta. Hace clic derecho en el zip, "Extraer todo", y abri el .bat desde
+  echo la carpeta extraida: al lado tienen que estar web, core y pyproject.toml.
+  echo.
+  pause
+  exit /b 1
+)
 setlocal enabledelayedexpansion
 
 where uv >nul 2>nul
@@ -32,7 +42,7 @@ if errorlevel 1 (
 )
 
 echo Buscando si hay una version nueva de Metromaderas...
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0actualizar-metromaderas.ps1"
+if exist "%~dp0actualizar-metromaderas.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0actualizar-metromaderas.ps1"
 echo.
 echo Preparando Lamina. La primera vez baja Python y las librerias, incluida la
 echo lectura de archivos STEP de Fusion: puede tardar unos 10 minutos. Despues arranca rapido.
