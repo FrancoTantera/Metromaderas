@@ -308,9 +308,19 @@ def _mm_cookie(k: str, cuerpo: dict) -> Response:
     return r
 
 
+def _mm_json(f: pathlib.Path):
+    """Lee un .json de Metromaderas. Se guarda en UTF-8; los que guardó una versión anterior en Windows quedaron en
+    la codificación de Windows (cp1252), y una tilde («Gómez») hacía fallar la lectura: esos se leen igual."""
+    b = f.read_bytes()
+    try:
+        return json.loads(b.decode("utf-8-sig"))
+    except UnicodeDecodeError:
+        return json.loads(b.decode("cp1252", errors="replace"))
+
+
 def _mm_leer(key: str):
     f = MM_DATA / f"{key}.json"
-    return json.loads(f.read_bytes()) if f.exists() else None
+    return _mm_json(f) if f.exists() else None
 
 
 def _mm_escribir(key: str, data):
@@ -319,7 +329,7 @@ def _mm_escribir(key: str, data):
     if f.exists():                                      # una copia del anterior, por si algo sale mal
         shutil.copyfile(f, f.with_suffix(".bak"))
     tmp = f.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False))
+    tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, f)
     _mm_copia_pronto()
 
@@ -352,7 +362,7 @@ def _mm_drive() -> pathlib.Path | None:
 def _mm_copias_cfg() -> dict:
     f = MM_DATA / "copias.json"
     with contextlib.suppress(OSError, ValueError):
-        return json.loads(f.read_text())
+        return _mm_json(f)
     return {}
 
 
@@ -471,7 +481,7 @@ async def mm_copias_guardar(request: Request):
     b = json.loads(await request.body() or b"{}")
     if "carpeta" in b:
         MM_DATA.mkdir(parents=True, exist_ok=True)
-        (MM_DATA / "copias.json").write_text(json.dumps({"carpeta": str(b["carpeta"] or "").strip()}, ensure_ascii=False))
+        (MM_DATA / "copias.json").write_text(json.dumps({"carpeta": str(b["carpeta"] or "").strip()}, ensure_ascii=False), encoding="utf-8")
     await run_in_threadpool(_mm_hacer_copia)
     return _mm_copias_estado()
 
@@ -534,13 +544,13 @@ def _mm_mezclar(key: str, body, admin: bool) -> dict:
     datos, borrados = (body.get("datos") or {}, body.get("borrados") or []) if isinstance(body, dict) and "datos" in body else (body, [])
     guardado = _mm_leer(key) or {}
     tf = MM_DATA / f"{key}_borrados.json"
-    tumbas = set(json.loads(tf.read_text())) if tf.exists() else set()
+    tumbas = set(_mm_json(tf)) if tf.exists() else set()
     if borrados:
         for i in borrados:
             guardado.pop(str(i), None)
             tumbas.add(str(i))
         MM_DATA.mkdir(parents=True, exist_ok=True)
-        tf.write_text(json.dumps(sorted(tumbas)))
+        tf.write_text(json.dumps(sorted(tumbas)), encoding="utf-8")
     for i, v in (datos or {}).items():
         if i in tumbas or not isinstance(v, dict):
             continue
