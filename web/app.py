@@ -466,6 +466,34 @@ def mm_usuario_fijo(request: Request):
     raise HTTPException(400, "Las cuentas son fijas: Administración y CNC")
 
 
+# Precio al día de un producto de San Francisco (cantos, herrajes): la app instalada lo pregunta a la tienda al elegirlo.
+MM_SF_CACHE: dict[str, tuple[float, dict]] = {}
+
+
+@app.get("/api/mm/sfprecio")
+def mm_sfprecio(u: str, request: Request):
+    if not _mm_sesion(request):
+        raise HTTPException(401, "Hay que entrar con usuario y contraseña")
+    if not re.fullmatch(r"https://(www\.)?sanfrancisco-tienda\.ar/catalogue/[\w\-]+/", u):
+        raise HTTPException(400, "Sólo productos de San Francisco")
+    hit = MM_SF_CACHE.get(u)
+    if hit and time.time() - hit[0] < 3600:
+        return hit[1]
+    import urllib.request
+    try:
+        html = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=15).read().decode("utf-8", "replace")
+    except Exception as e:                              # sin internet o la tienda no responde: se usa el precio del catálogo
+        raise HTTPException(502, f"No se pudo consultar la tienda: {e}") from None
+    m = re.search(r'class="price_color">\s*([\d.,]+)', html)
+    if not m:
+        raise HTTPException(502, "La tienda no muestra precio para ese producto")
+    st = re.search(r"En stock \((\d+) disponible", html)
+    out = {"precio": float(m.group(1).replace(".", "").replace(",", ".")), "stock": int(st.group(1)) if st else (0 if "Sin stock" in html or "Agotado" in html else None),
+           "fecha": time.strftime("%Y-%m-%d")}
+    MM_SF_CACHE[u] = (time.time(), out)
+    return out
+
+
 @app.get("/api/mm/copias")
 def mm_copias(request: Request):
     if not _mm_admin(request):

@@ -38,6 +38,12 @@ versión 0.4.2, con lo del taller agregado encima.
     siempre sin medidas ni espesores de placa. Los ítems se traen del cálculo, se cargan a mano o se escriben de
     corrido. **Corregir ortografía** los arregla (usa LanguageTool por internet) y **Exportar PDF**
     los pone en la plantilla de Metromaderas (en la ventana de impresión: *Guardar como PDF*).
+  - *Cantos en cada mueble* (Presupuesto → mueble → **+ Canto**): se busca el canto de San Francisco, se
+    ponen los metros y suma metros × precio al importe del mueble. Con la app instalada trae el precio de ese
+    día de la tienda (⟳ precios lo vuelve a traer). El desglose muestra Costo, Ganancia y, en gris, el
+    **Mecanizado CNC sin ganancia**, antes del IVA.
+  - *Catálogo de San Francisco* (Ajustes): placas, **857 cantos** y **1901 herrajes** con rubro, marca y
+    precio. «Agregar» los pasa a tus listas; un herraje con precio se suma en Extras pidiendo la cantidad.
   - *Guardar en Cartera* suma el presupuesto a la ficha del cliente: cuánto gastó y cuántos m² de
     placa y de laca lleva consumidos. Se exporta a planilla (CSV para Excel) y a copia de seguridad.
   - Todo se guarda en esta PC, en `working-files\metromaderas`.
