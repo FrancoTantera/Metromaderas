@@ -27,7 +27,7 @@ versión 0.4.2, con lo del taller agregado encima.
     vendido, presupuestos aprobados/enviados/rechazados y cómo se reparte cada venta (placas, mecanizado, laca,
     extras, ganancia, IVA), más **Falta cobrar**: los clientes que deben, a hoy, con teléfono y hace cuánto.
   - *Sueldos* y *Gastos* (pestañas del header, sólo administración, con el mismo filtro de período): en Sueldos
-    se anota cada pago por empleado con las horas extra; en Gastos, fecha, rubro, detalle y monto. Los **extras** de los
+    se anota cada pago por empleado con las horas extra; **Importar planilla de sueldos** suma de una vez los pagos de una planilla convertida (no borra ni duplica) y **Exportar Excel de sueldos** baja el año en el formato de la planilla SUELDOS (un bloque por quincena con recibo, premio, horas extra, adelantos, banco y efectivo, con sus fórmulas, y la hoja de Oscar); en Gastos, fecha, rubro, detalle y monto. Los **extras** de los
     presupuestos aprobados (flete, colocación, herrajes…) entran solos a Gastos con su rubro, que se adivina del
     texto y se cambia en Pedido → Extras (si se cambia después de guardar, tocar «Actualizar en Cartera»). Lo cobrado cuenta
     el día en que se anota el abonado en la Cartera; lo abonado antes de esta versión, el día del presupuesto.

@@ -608,7 +608,9 @@ function gastosExtras(){const out=[];for(const p of Object.values(DB.presus)){if
  return out}
 const RS={modo:'mes',k:0,oc:new Set(),g:{fecha:'',rubro:'materiales',detalle:'',monto:''},s:{fecha:'',emp:'',sueldo:'',hx:'',vh:''}};
 // el personal del taller (se puede cambiar en cfg.empleados); cada pago de sueldo es un gasto del rubro Sueldos
-const EMPLEADOS=['Oscar','Sebastián','Leandro','Mariano','Valeria','Franco','Fabián','Gastón','Otto'];
+const EMPLEADOS=['Oscar','Sebastián','Leandro','Mariano','Valeria','Franco','Fabián','Gastón','Otto','Brian','Leo'];
+// $ de horas extra de un pago: los importados de planilla traen el monto (hxm), no las horas
+const hxPlata=g=>g.hxm!=null?n(g.hxm):n(g.hx)*n(g.vh);
 const empleados=()=>Array.isArray(cfg.empleados)&&cfg.empleados.length?cfg.empleados:EMPLEADOS;
 const numAR=v=>n(String(v??'').trim().replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));   // 150.000 → 150000; 2,5 → 2.5
 const diaMs=s=>{if(typeof s==='number')return s;const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?+new Date(+m[1],m[2]-1,+m[3]):0};
@@ -628,7 +630,7 @@ function resumenDatos(){const P=periodo(),en=t=>t>=P.a&&t<P.b,ps=Object.values(D
  const dest={placas:0,mecanizado:0,laca:0,extras:0,gan:0,iva:0};let sinDet=0;
  for(const p of apr){const c=p.costos;if(!c){sinDet++;continue}const s=Object.values(c).reduce((a,b)=>a+n(b),0);if(!s)continue;const f=n(p.total)/s;for(const k in dest)dest[k]+=n(c[k])*f}
  const sue=gs.filter(g=>g.rubro==='sueldos'&&g.empleado),porEmp={};
- for(const g of sue){const e=porEmp[g.empleado]||(porEmp[g.empleado]={pagos:0,sueldo:0,hx:0,extras:0,total:0});e.pagos++;e.sueldo+=n(g.sueldo);e.hx+=n(g.hx);e.extras+=n(g.hx)*n(g.vh);e.total+=n(g.monto)}
+ for(const g of sue){const e=porEmp[g.empleado]||(porEmp[g.empleado]={pagos:0,sueldo:0,hx:0,extras:0,total:0});e.pagos++;e.sueldo+=n(g.sueldo);e.hx+=n(g.hx);e.extras+=hxPlata(g);e.total+=n(g.monto)}
  return{P,per,apr,gs,sue,porEmp,cobrado,gastos,ventas,part:tipo('particular'),est:tipo('estudio'),env:cuenta('enviado'),apro:apr.length,rech:cuenta('rechazado'),abonAp,saldoAp:Math.max(0,ventas-abonAp),dest,sinDet}}
 const pct=(v,t)=>t?Math.round(v/t*100)+' %':'–';
 // Torta (dona) interactiva: al pasar por una porción se separa y el centro muestra su valor; tocar la leyenda la saca
@@ -678,9 +680,10 @@ function rResumen(){const el=$('#resumen');if(!el||!VFIN.some(x=>$('#v-'+x).clas
    <fieldset class="hxbox"><legend>Horas extra</legend><label>Horas<input id="sHx" inputmode="decimal" value="${esc(RS.s.hx)}" placeholder="0"></label><span>×</span><label>Valor de la hora<input id="sVh" inputmode="decimal" value="${esc(RS.s.vh)}" placeholder="0"></label><output id="sHxTot">${money(numAR(RS.s.hx)*numAR(RS.s.vh))}</output></fieldset>
    <div class="stot"><span>Total a pagar</span><b id="sTot">${money(numAR(RS.s.sueldo)+numAR(RS.s.hx)*numAR(RS.s.vh))}</b></div>
    <button class="pri" data-sadd="1">+ Pago de sueldo</button></div>
+  <div class="row" style="margin-top:10px"><label class="filebtn" title="Suma los pagos de una planilla de sueldos convertida (.json). No borra nada y no duplica si se importa dos veces.">Importar planilla de sueldos<input type="file" id="sueIn" accept="application/json,.json"></label> <button data-sxls="1" title="Descarga los sueldos del año en un Excel con el formato de la planilla SUELDOS: un bloque por quincena, con recibo, premio, horas extra, adelantos, banco y efectivo.">Exportar Excel de sueldos</button></div>
   ${D.sue.length?`<div class="scroll" style="margin-top:14px"><table><thead><tr><th>Empleado</th><th class="num">Pagos</th><th class="num">Sueldo</th><th class="num">Horas extra</th><th class="num">$ horas extra</th><th class="num">Total</th></tr></thead><tbody>
    ${empleados().concat(Object.keys(D.porEmp).filter(k=>!empleados().includes(k))).filter(k=>D.porEmp[k]).map(k=>{const e=D.porEmp[k];return`<tr><td><b>${esc(k)}</b></td><td class="num">${e.pagos}</td><td class="num">${money(e.sueldo)}</td><td class="num">${num(e.hx,1)} h</td><td class="num">${money(e.extras)}</td><td class="num">${money(e.total)}</td></tr>`}).join('')}
-   <tr class="tot"><td>Total del período</td><td class="num">${D.sue.length}</td><td class="num">${money(D.sue.reduce((t,g)=>t+n(g.sueldo),0))}</td><td class="num">${num(D.sue.reduce((t,g)=>t+n(g.hx),0),1)} h</td><td class="num">${money(D.sue.reduce((t,g)=>t+n(g.hx)*n(g.vh),0))}</td><td class="num">${money(D.sue.reduce((t,g)=>t+n(g.monto),0))}</td></tr></tbody></table></div>`:'<p class="muted">No hay sueldos anotados en este período.</p>'}</div>
+   <tr class="tot"><td>Total del período</td><td class="num">${D.sue.length}</td><td class="num">${money(D.sue.reduce((t,g)=>t+n(g.sueldo),0))}</td><td class="num">${num(D.sue.reduce((t,g)=>t+n(g.hx),0),1)} h</td><td class="num">${money(D.sue.reduce((t,g)=>t+hxPlata(g),0))}</td><td class="num">${money(D.sue.reduce((t,g)=>t+n(g.monto),0))}</td></tr></tbody></table></div>`:'<p class="muted">No hay sueldos anotados en este período.</p>'}</div>
  `;
  $('#gastos').innerHTML=`<div class="panel">${cab('Gastos','Lo que sale del taller: compras de placas, laca, herrajes, flete, sueldos, alquiler, luz, mantenimiento. Los extras de los presupuestos aprobados (flete, colocación, herrajes…) entran solos, con su rubro.')}
   <div class="gform"><label>Fecha<input type="date" id="gFecha" value="${esc(RS.g.fecha||today())}"></label><label>Rubro<select id="gRubro">${RUBROS.map(([k,l])=>`<option value="${k}"${RS.g.rubro===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
@@ -979,6 +982,66 @@ function exportClientes(){const S=Object.values(DB.clientes).map(c=>{const ps=Ob
   return[c.nombre,tipoDe(c)==='estudio'?'Estudio de arquitectura':'Particular',c.tel,c.email||'',ps.length,ap.length,s(ps,'total'),s(ap,'total'),s(ps,'abonado'),ap.reduce((t,p)=>t+Math.max(0,saldoDe(p)),0),s(ap,'m2p'),s(ap,'m2l'),c.notas||'']});
  dlFile(`clientes_metromaderas_${today()}.csv`,csv([['Cliente','Tipo','Teléfono','Email','Presupuestos','Aprobados','Total presupuestado','Total aprobado','Abonado','Falta cobrar','m² placa aprobados','m² laca aprobados','Notas'],...S]),'text/csv')}
 function backup(){dlFile(`metromaderas_copia_${today()}.json`,JSON.stringify({version:1,fecha:Date.now(),cfg,proyectos:PROJS,clientes:DB.clientes,presupuestos:DB.presus,gastos:DB.gastos},null,1),'application/json')}
+/* ---------- Exportar sueldos a Excel, con el formato de la planilla SUELDOS del taller ---------- */
+// Un bloque por quincena (1ERA, 2da y SAC) con EMPLEADO, dif horas, recibo, premio, SUELDO, H. EXTRAS, TOTAL,
+// adelant/desc., VARIOS, A PAGAR, banco y efectivo, y las mismas fórmulas: SUELDO=recibo+premio, TOTAL=SUELDO+H.EXTRAS,
+// A PAGAR=TOTAL−adelanto+VARIOS. Franco y Oscar van debajo del total, como en la planilla; Oscar además en su hoja.
+const MESES_XL=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+const ORDEN_XL=['Sebastián','Mariano','Fabián','Gastón','Leandro','Leo','Otto','Brian','Valeria'],APARTE_XL=['Franco','Oscar'];
+const qDe=g=>{if(g.q)return g.q;const d=new Date(diaMs(g.fecha));return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getDate()<=15?1:2}`};
+const xlEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const xlCol=i=>String.fromCharCode(65+i);
+const xlSerial=ms=>{const d=new Date(ms);return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5)};
+const sinTilde=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+function xlHoja(filas,anchos){   // filas: [[celda|null]]; celda: {v, f, s} — v número o texto, f fórmula, s estilo
+ const rows=filas.map((r,i)=>`<row r="${i+1}">${r.map((c,j)=>{if(c==null||(c.v==null&&!c.f))return'';const ref=xlCol(j)+(i+1),s=c.s?` s="${c.s}"`:'';
+  if(c.f)return`<c r="${ref}"${s}><f>${xlEsc(c.f)}</f>${typeof c.v==='number'?`<v>${c.v}</v>`:''}</c>`;
+  return typeof c.v==='number'?`<c r="${ref}"${s}><v>${c.v}</v></c>`:`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xlEsc(c.v)}</t></is></c>`}).join('')}</row>`).join('');
+ return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${anchos.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData></worksheet>`}
+async function exportarSueldosXlsx(){
+ const P=periodo(),anio=new Date(RS.modo==='todo'?Date.now():P.a).getFullYear();
+ const L=Object.values(DB.gastos).filter(g=>g.rubro==='sueldos'&&g.empleado&&qDe(g).startsWith(anio+'-'));
+ if(!L.length)return toast(`No hay sueldos anotados en ${anio}`);
+ // estilos: 1 texto con borde fino · 2 plata · 3 plata en negrita · 4 encabezado (borde grueso abajo) · 5 fecha · 6 total (negrita, borde grueso arriba) · 7 negrita
+ const T=v=>({v,s:1}),M=(v,f)=>({v:Math.round(n(v)*100)/100,f,s:2}),H=v=>({v,s:4}),TOT=(v,f)=>({v,f,s:6});
+ const filas=[],bloques={};for(const g of L)(bloques[qDe(g)]||(bloques[qDe(g)]=[])).push(g);
+ const orden=k=>{const [, m, q]=k.split('-');return +m*10+(q==='1'?1:q==='2'?2:3)};
+ const fila=(g,r)=>{const p=g.pl||{},hx=hxPlata(g),var_=n(p.varios),sue=n(g.sueldo)-var_,rec=p.recibo!=null?n(p.recibo):0,pre=p.recibo!=null?n(p.premio):sue;
+  const sueF=Math.abs(rec+pre-sue)<1?`C${r}+D${r}`:null,total=sue+hx,apagar=total-n(p.adel)+var_,banco=p.banco!=null?n(p.banco):0,efec=p.efectivo!=null?n(p.efectivo):apagar-banco;
+  return[T(sinTilde(g.empleado)),p.colB!==''&&p.colB!=null?(typeof p.colB==='number'?M(p.colB):T(p.colB)):T(''),rec?M(rec):T(''),pre?M(pre):T(''),{v:sue,f:sueF,s:3},hx?M(hx):T(''),M(total,`E${r}+F${r}`),
+   n(p.adel)?M(p.adel):T(''),var_?M(var_):T(''),M(apagar,`G${r}-H${r}+I${r}`),banco?M(banco):T(''),M(efec,banco||p.banco!=null?null:`J${r}-K${r}`),n(p.cobrado)?M(p.cobrado):null]};
+ for(const k of Object.keys(bloques).sort((a,b)=>orden(a)-orden(b))){
+  const [, m, q]=k.split('-'),gs=bloques[k],pago=Math.max(...gs.map(g=>diaMs(g.fecha)));
+  const lblB=q==='1'?'dif horas':(gs.map(g=>g.pl?.lblB).find(x=>x)||'');
+  filas.push([null,{v:anio,s:4},{v:MESES_XL[+m-1],s:4},null,{v:q==='1'?'1ERA':q==='2'?'2da':'SAC',s:4},null,null,null,{v:'SE PAGA',s:7},{v:xlSerial(pago),s:5}]);
+  filas.push(['EMPLEADO',lblB,'recibo de sueldo','premio','SUELDO ','H. EXTRAS','TOTAL','adelant/desc.','VARIOS','A PAGAR','banco','efectivo'].map(H));
+  const pos=e=>{const i=ORDEN_XL.indexOf(e);return i<0?50+empleados().indexOf(e):i};
+  const base=gs.filter(g=>!APARTE_XL.includes(g.empleado)).sort((a,b)=>pos(a.empleado)-pos(b.empleado)),aparte=gs.filter(g=>APARTE_XL.includes(g.empleado)).sort((a,b)=>APARTE_XL.indexOf(a.empleado)-APARTE_XL.indexOf(b.empleado)||diaMs(a.fecha)-diaMs(b.fecha));
+  const r0=filas.length+1;for(const g of base)filas.push(fila(g,filas.length+1));const r1=filas.length;
+  if(base.length){const tr=filas.length+1,sum=c=>({f:`SUM(${c}${r0}:${c}${r1})`});
+   filas.push([TOT(''),TOT(''),...'CDEFGHIJKL'.split('').map(c=>{const i=c.charCodeAt(0)-65;return TOT(filas.slice(r0-1,r1).reduce((t,f)=>t+(typeof f[i]?.v==='number'?f[i].v:0),0),sum(c).f)})])}
+  if(aparte.length){filas.push([]);for(const g of aparte)filas.push(fila(g,filas.length+1))}
+  filas.push([],[])}
+ const hojas=[{nombre:`RESUMEN ${anio}`,xml:xlHoja(filas,[14,13,15,14,15,12,15,13,11,15,14,14,13])}];
+ const os=L.filter(g=>g.empleado==='Oscar').sort((a,b)=>diaMs(a.fecha)-diaMs(b.fecha));
+ if(os.length){let ac=0;const fo=[[],[]];os.forEach((g,i)=>{ac+=n(g.monto);const r=i+3;fo.push([null,{v:xlSerial(diaMs(g.fecha)),s:5},M(g.monto),M(ac,i?`D${r-1}+C${r}`:`C${r}`),g.pl?.nota?T(g.pl.nota):null])});
+  hojas.push({nombre:'oscar',xml:xlHoja(fo,[4,12,15,15,14])})}
+ const W='http://schemas.openxmlformats.org/',R=W+'officeDocument/2006/relationships';
+ const files=[{name:'[Content_Types].xml',text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${W}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${hojas.map((h,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+  {name:'_rels/.rels',text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${W}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+  {name:'xl/workbook.xml',text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${W}spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${hojas.map((h,i)=>`<sheet name="${xlEsc(h.nombre)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
+  {name:'xl/_rels/workbook.xml.rels',text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${W}package/2006/relationships">${hojas.map((h,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${hojas.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
+  {name:'xl/styles.xml',text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${W}spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="[$$-2C0A]\\ #,##0.00"/><numFmt numFmtId="165" formatCode="d-mmm"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="4"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border><border><left style="medium"/><right style="medium"/><top style="medium"/><bottom style="medium"/></border><border><top style="medium"/><bottom style="medium"/></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="8"><xf/><xf borderId="1" applyBorder="1"/><xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="164" fontId="1" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf fontId="1" borderId="2" applyFont="1" applyBorder="1"/><xf numFmtId="165" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" borderId="3" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`},
+  ...hojas.map((h,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,text:h.xml}))];
+ const{zip}=await import('../static/js/zip.js'),blob=zip(files),a=document.createElement('a'),u=URL.createObjectURL(new Blob([blob],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+ a.href=u;a.download=`SUELDOS_${anio}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(`Excel de sueldos ${anio} descargado`)}
+async function importarSueldos(file){try{const B=JSON.parse(await file.text());if(!B||B.version!==1||B.tipo!=='sueldos'||!B.gastos)throw 0;
+ const L=Object.values(B.gastos).filter(g=>g&&g.id&&g.rubro==='sueldos'&&g.empleado&&n(g.monto)>0);if(!L.length)return toast('La planilla no trae pagos de sueldo');
+ const nuevos=L.filter(g=>!DB.gastos[g.id]).length,tot=L.reduce((t,g)=>t+n(g.monto),0);
+ if(!confirm(`Importar ${L.length} pagos de sueldo (${money(tot)}) de ${B.origen||file.name}?`+(nuevos<L.length?` ${L.length-nuevos} ya estaban y se actualizan.`:'')+' No se borra nada.'))return;
+ const ya=Date.now();for(const g of L)DB.gastos[g.id]={...g,mod:ya};
+ const faltan=[...new Set(L.map(g=>g.empleado))].filter(x=>!empleados().includes(x));if(faltan.length){cfg.empleados=[...empleados(),...faltan];save('c')}
+ saveDB();rResumen.firma='';rResumen();toast(`${L.length} pagos de sueldo importados: ${money(tot)}`)}catch(e){toast('Ese archivo no es una planilla de sueldos de Metromaderas')}}
 async function restore(file){try{const B=JSON.parse(await file.text());if(!B||B.version!==1)throw 0;
  if(!confirm('¿Reemplazar los ajustes, trabajos, clientes, presupuestos y gastos por los de la copia? Lo que no esté en la copia se pierde.'))return;
  const ya=Date.now(),hoy=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,{...v,mod:ya,fecha:v.fecha&&typeof v.fecha==='number'?ya:v.fecha}]));
@@ -1127,7 +1190,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^cp(Cli|Tel|Nom)$/.
 function cantDelTitulo(el){const m=/^doc\|(\d+)\|d$/.exec(el.dataset.fk||'');if(!m)return false;const x=proj.doc.items[+m[1]];if(!x)return false;
  const r=/^\s*(\d{1,3})\s*(?:x|×|u\.?|un\.?|unidades?|uds?\.?)?\s+(?!(?:mm|cm|m|mts?|metros?|cm2|m2|m²|kg|lts?|%)\b)(\S.*)$/i.exec(x.d);if(!r||!+r[1])return false;
  x.c=String(+r[1]);x.d=r[2].trim().charAt(0).toUpperCase()+r[2].trim().slice(1);proj.ejemplo=false;save('p');rPres();return true}
-document.addEventListener('change',e=>{const el=e.target;if(cantDelTitulo(el))return;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(el.id==='cliCuenta'){CL.cuenta=el.value;rClientes();return}if(el.id==='cliDeuda'){CL.deuda=el.checked;rClientes();return}if(el.id==='catMarca'||el.id==='catEsp'){CAT[el.id==='catMarca'?'marca':'esp']=el.value;rCat();return}if(el.id==='catStock'){CAT.stock=el.checked;rCat();return}if(el.id==='catHRubro'||el.id==='catHMarca'){CAT[el.id==='catHRubro'?'hrubro':'hmarca']=el.value;rCat();return}if(el.id==='catCMarca'||el.id==='catCTipo'){CAT[el.id==='catCMarca'?'cmarca':'ctipo']=el.value;rCat();return}if(el.id==='exC'){const c=cfg.cantos[+el.value];if(c){const m=numAR(prompt(`¿Cuántos metros de ${c.nombre}?`,'10'));if(m>0){proj.extras.push({desc:`${/^canto/i.test(c.nombre)?'':'Canto '}${c.nombre}${c.medida&&!c.nombre.includes(c.medida.split('x')[0])?' '+c.medida:''}: ${num(m,1)} m`,monto:Math.round(m*n(c.precioM))});proj.ejemplo=false;save('p')}}renderAll();return}if(el.id==='exH'){const h=cfg.herrajes[+el.value];if(h){const nom=(h.marca&&!fold(h.nombre).includes(fold(h.marca))?h.marca+' ':'')+h.nombre;if(n(h.precio)>0){const q=numAR(prompt(`¿Cuántos ${nom}?`,'1'));if(q>0){proj.extras.push({desc:`${num(q)} × ${nom}`,monto:Math.round(q*n(h.precio))});proj.ejemplo=false;save('p')}}else{proj.extras.push({desc:nom,monto:0});proj.ejemplo=false;save('p')}}renderAll();return}if(el.id==='catQ')return;if(el.id==='bkIn'){if(el.files[0])restore(el.files[0]);el.value='';return}if(!el.dataset?.fk)return;setFrom(el);
+document.addEventListener('change',e=>{const el=e.target;if(cantDelTitulo(el))return;if(el.id==='showTp'){rPlacas.tp=el.checked;rPlacas();return}if(el.id==='cliCuenta'){CL.cuenta=el.value;rClientes();return}if(el.id==='cliDeuda'){CL.deuda=el.checked;rClientes();return}if(el.id==='catMarca'||el.id==='catEsp'){CAT[el.id==='catMarca'?'marca':'esp']=el.value;rCat();return}if(el.id==='catStock'){CAT.stock=el.checked;rCat();return}if(el.id==='catHRubro'||el.id==='catHMarca'){CAT[el.id==='catHRubro'?'hrubro':'hmarca']=el.value;rCat();return}if(el.id==='catCMarca'||el.id==='catCTipo'){CAT[el.id==='catCMarca'?'cmarca':'ctipo']=el.value;rCat();return}if(el.id==='exC'){const c=cfg.cantos[+el.value];if(c){const m=numAR(prompt(`¿Cuántos metros de ${c.nombre}?`,'10'));if(m>0){proj.extras.push({desc:`${/^canto/i.test(c.nombre)?'':'Canto '}${c.nombre}${c.medida&&!c.nombre.includes(c.medida.split('x')[0])?' '+c.medida:''}: ${num(m,1)} m`,monto:Math.round(m*n(c.precioM))});proj.ejemplo=false;save('p')}}renderAll();return}if(el.id==='exH'){const h=cfg.herrajes[+el.value];if(h){const nom=(h.marca&&!fold(h.nombre).includes(fold(h.marca))?h.marca+' ':'')+h.nombre;if(n(h.precio)>0){const q=numAR(prompt(`¿Cuántos ${nom}?`,'1'));if(q>0){proj.extras.push({desc:`${num(q)} × ${nom}`,monto:Math.round(q*n(h.precio))});proj.ejemplo=false;save('p')}}else{proj.extras.push({desc:nom,monto:0});proj.ejemplo=false;save('p')}}renderAll();return}if(el.id==='catQ')return;if(el.id==='bkIn'){if(el.files[0])restore(el.files[0]);el.value='';return}if(el.id==='sueIn'){if(el.files[0])importarSueldos(el.files[0]);el.value='';return}if(!el.dataset?.fk)return;setFrom(el);
  if(el.dataset.fk==='dcfg|modo'){const it=proj.doc.items;if(!it.length||confirm('¿Rearmar los ítems del presupuesto con esta forma? Se reemplazan los que hay.')){proj.doc.items=fillFromCalc();save('p')}rPres();return}if(/^(doc|pdoc|dcfg)\|/.test(el.dataset.fk)){if(el.dataset.fk==='pdoc|fecha')rDocPrev();return}if(/^(cli|pre)\|/.test(el.dataset.fk)){if(el.tagName==='SELECT'||el.dataset.fk.endsWith('|nombre')||el.dataset.fk.endsWith('|abonado'))setTimeout(rClientes,0);return}setTimeout(()=>renderAll(true),0)});
 document.addEventListener('click',e=>{document.querySelectorAll('details.mas[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.id==='catBox'){CAT.open=d.open;rCat();return}if(!d.dataset)return;if(d.dataset.sec)d.open?openSec.add(d.dataset.sec):openSec.delete(d.dataset.sec);
@@ -1170,7 +1233,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.delmb!=null){const m=proj.muebles[+d.delmb];if(!m)return;const L=proj.piezas.filter(p=>p.mueble===m.id);
   if(L.length&&!confirm(`¿Borrar «${m.nombre||'el mueble'}» y sus ${L.length} pieza${L.length>1?'s':''}?`))return;
   undoBuf={piezas:clone(proj.piezas),muebles:clone(proj.muebles)};proj.muebles.splice(+d.delmb,1);proj.piezas=proj.piezas.filter(p=>p.mueble!==m.id);save('p');renderAll();return}
- if(d.fccli){CL.open.add(d.fccli);location.hash='#clientes';return}if(d.gadd){agregarGasto();return}if(d.sadd){agregarSueldo();return}
+ if(d.fccli){CL.open.add(d.fccli);location.hash='#clientes';return}if(d.gadd){agregarGasto();return}if(d.sadd){agregarSueldo();return}if(d.sxls){exportarSueldosXlsx();return}
  if(d.gdel){const g=DB.gastos[d.gdel];if(!g||!confirm(`¿Borrar el gasto de ${money(n(g.monto))}?`))return;delete DB.gastos[d.gdel];BORR.gastos.push(d.gdel);saveDB();rResumen();return}
  if(d.cltipo){CL.tipo=d.cltipo;rClientes();return}
  if(d.clop){CL.open.has(d.clop)?CL.open.delete(d.clop):CL.open.add(d.clop);rClientes();return}
