@@ -479,12 +479,12 @@ function compute(){const N=nest(),progs=[];
   return{g,cant:g.sheets.length,usado,hasta,m2,frac:f,costoEntera:g.sheets.length*n(g.mat.precio),costo:f*n(g.mat.precio)}});
  const pl=x=>`${x} placa${x>1?'s':''}`,pct=v=>num(v*100,0)+' %';
  const lines=[...placas.map(p=>({d:modo==='entera'?`${p.g.mat.nombre}: ${pl(p.cant)} ${p.g.mat.largo}×${p.g.mat.ancho}`:modo==='usado'?`${p.g.mat.nombre}: ${num(p.m2)} m² de piezas (${pct(p.usado)} de placa)`:`${p.g.mat.nombre}: ${p.cant>1?pl(p.cant)+', ':''}hasta el corte = ${num(p.hasta,2)} placa${p.hasta>1?'s':''} (${pct(p.hasta/p.cant)} de lo comprado)`,grupo:'Materiales (placas)',v:p.costo})),
-  {d:`Mecanizado CNC: ${fmtMin(min)} a ${money(c.costoHora)}/h`,grupo:'Mecanizado CNC',v:min/60*n(c.costoHora)},
+  {d:`Mecanizado CNC: ${fmtMin(min)} a ${money(c.costoHora)}/h`,grupo:'Mecanizado CNC',sg:1,v:min/60*n(c.costoHora)},
   ...L.fins.map(o=>({d:`Laqueado ${o.f.nombre}: ${num(o.m2)} m²`,grupo:`Laqueado ${o.f.nombre}`,v:o.cMat+o.cCab})),
-  ...proj.extras.map(e=>({d:e.desc||'Extra',v:n(e.monto)}))];
- // la ganancia se calcula sin el mecanizado CNC (se cobra a costo); el IVA va sobre todo, mecanizado incluido
- const sub=lines.reduce((a,l)=>a+l.v,0),mec=lines.filter(l=>l.grupo==='Mecanizado CNC').reduce((a,l)=>a+l.v,0),gan=(sub-mec)*n(c.ganancia)/100,neto=sub+gan,iva=neto*n(c.iva)/100;
- R={N,progs,L,min,placas,lines,sub,mec,gan,neto,iva,total:neto+iva}}
+  ...proj.extras.map(e=>({d:e.desc||'Extra',sg:1,v:n(e.monto)}))];
+ // la ganancia va sólo sobre placas y laca: el mecanizado CNC y los extras se cobran a costo; el IVA va sobre todo
+ const sub=lines.reduce((a,l)=>a+l.v,0),mec=lines.filter(l=>l.grupo==='Mecanizado CNC').reduce((a,l)=>a+l.v,0),sinG=lines.filter(l=>l.sg).reduce((a,l)=>a+l.v,0),gan=(sub-sinG)*n(c.ganancia)/100,neto=sub+gan,iva=neto*n(c.iva)/100;
+ R={N,progs,L,min,placas,lines,sub,mec,sinG,gan,neto,iva,total:neto+iva}}
 
 /* ---------- dibujo ---------- */
 function opsSvg(ops,M){return ops.map(o=>{if(o.tipo==='agujero'){const [x,y]=M(o.x,o.y);return`<circle cx="${x}" cy="${y}" r="${o.d/2}" class="oh"/>`}
@@ -553,8 +553,8 @@ function lacaHtml(){const L=R.L;if(!L.rows.length)return'<p class="muted">Ningun
 function clientText(){
  return[`PRESUPUESTO METROMADERAS: ${proj.nombre}`,proj.cliente?`Cliente: ${proj.cliente}`:'',new Date().toLocaleDateString('es-AR'),'',...fillFromCalc().filter(x=>!/^IVA /.test(x.d)).map(x=>`• ${x.d}: ${money(x.v)}`),'',n(cfg.cnc.iva)?`Subtotal: ${money(R.neto)}\nIVA ${cfg.cnc.iva} %: ${money(R.iva)}`:'',`TOTAL: ${money(R.total)}`].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n')}
 function rPres(){const c=cfg.cnc;$('#pres').innerHTML=`<div class="panel"><h2>${esc(proj.nombre)}${proj.cliente?' · '+esc(proj.cliente):''}</h2><p class="sub">Precio final para el cliente</p><div class="big">${money(R.total)}</div>
- <div class="scroll"><table><tbody>${R.lines.filter(l=>l.grupo!=='Mecanizado CNC').map(l=>`<tr><td>${esc(l.d)}</td><td class="num">${money(l.v)}</td></tr>`).join('')}
- <tr class="tot"><td>Costo</td><td class="num">${money(R.sub-R.mec)}</td></tr><tr><td>Ganancia ${num(c.ganancia)} %</td><td class="num">${money(R.gan)}</td></tr>${R.lines.filter(l=>l.grupo==='Mecanizado CNC').map(l=>`<tr class="mecg"><td>${esc(l.d)} · sin ganancia</td><td class="num">${money(l.v)}</td></tr>`).join('')}${n(c.iva)?`<tr><td>IVA ${num(c.iva)} %</td><td class="num">${money(R.iva)}</td></tr>`:''}<tr class="tot g"><td>Total</td><td class="num">${money(R.total)}</td></tr></tbody></table></div>
+ <div class="scroll"><table><tbody>${R.lines.filter(l=>!l.sg).map(l=>`<tr><td>${esc(l.d)}</td><td class="num">${money(l.v)}</td></tr>`).join('')}
+ <tr class="tot"><td>Costo</td><td class="num">${money(R.sub-R.sinG)}</td></tr><tr><td>Ganancia ${num(c.ganancia)} %</td><td class="num">${money(R.gan)}</td></tr>${R.lines.filter(l=>l.sg&&!l.grupo).map(l=>`<tr><td>${esc(l.d)} <small class="muted">· extra, sin ganancia</small></td><td class="num">${money(l.v)}</td></tr>`).join('')}${R.lines.filter(l=>l.grupo==='Mecanizado CNC').map(l=>`<tr class="mecg"><td>${esc(l.d)} · sin ganancia</td><td class="num">${money(l.v)}</td></tr>`).join('')}${n(c.iva)?`<tr><td>IVA ${num(c.iva)} %</td><td class="num">${money(R.iva)}</td></tr>`:''}<tr class="tot g"><td>Total</td><td class="num">${money(R.total)}</td></tr></tbody></table></div>
  <div class="set" style="margin-top:16px"><label>Placa: se cobra${sel('cnc|cobro',c.cobro,[['corte','Hasta el corte (el retazo no)'],['usado','Solo los m² de las piezas'],['entera','Las placas enteras']])}</label><label>Retazo mínimo que se guarda (mm)${inp('cnc|retazoMin',c.retazoMin,1)}</label><label>Ganancia %${inp('cnc|ganancia',c.ganancia,1)}</label><label>IVA %${inp('cnc|iva',c.iva,1)}</label></div>
  <p class="hint">Los extras (herrajes, flete, colocación…) se cargan en Pedido.</p><details class="code"><summary>Ver detalle de laca</summary>${lacaHtml()}</details></div>${docPanel()}`;
  rDocPrev()}
@@ -803,13 +803,13 @@ function porMueble(){const M=proj.muebles.map(m=>({id:m.id,nombre:m.nombre.trim(
  const cnc=R.min/60*n(cfg.cnc.costoHora),per=p=>2*(p.w+p.h)*p.cant,T=proj.piezas.reduce((a,p)=>a+per(p),0)||1;proj.piezas.forEach(p=>{de(p).v+=cnc*per(p)/T;de(p).cnc=(de(p).cnc||0)+cnc*per(p)/T;const m=matById(p.mat);if(m)de(p).mats.add(m.nombre)});
  for(const o of R.L.fins){const L=R.L.rows.filter(r=>r.f.id===o.f.id),T2=L.reduce((a,r)=>a+r.t,0)||1;L.forEach(r=>{de(r.p).v+=(o.cMat+o.cCab)*r.t/T2;de(r.p).fins.add(o.f.nombre)})}
  const all=[...M,sin].filter(x=>proj.piezas.some(p=>(p.mueble||'')===x.id)),base=all.reduce((a,x)=>a+x.v,0)||1,ext=proj.extras.reduce((a,e)=>a+n(e.monto),0);
- all.forEach(x=>{x.v+=ext*x.v/base;x.desc=[x.mats.size?[...x.mats].join(' y '):'',x.fins.size?'Laqueado '+[...x.fins].join(' y '):''].filter(Boolean).join('. ')+(x.mats.size||x.fins.size?'.':'')});
+ all.forEach(x=>{const e=ext*x.v/base;x.v+=e;x.cnc=(x.cnc||0)+e;x.desc=[x.mats.size?[...x.mats].join(' y '):'',x.fins.size?'Laqueado '+[...x.fins].join(' y '):''].filter(Boolean).join('. ')+(x.mats.size||x.fins.size?'.':'')});
  return all}
 function fillFromCalc(){const k=1+n(cfg.cnc.ganancia)/100;let it;
- if(cfg.doc.modo!=='detalle'){const P=porMueble();const pv=x=>(x.v-(x.cnc||0))*k+(x.cnc||0);   // el mecanizado va sin ganancia
+ if(cfg.doc.modo!=='detalle'){const P=porMueble();const pv=x=>(x.v-(x.cnc||0))*k+(x.cnc||0);   // el mecanizado y los extras van sin ganancia
   it=P.length>1?P.map(x=>({d:x.nombre,c:'1',v:Math.round(pv(x)),desc:x.desc})):[{d:P.length===1&&!proj.doc.titulo.trim()?P[0].nombre:tituloDoc(),c:'1',v:Math.round(R.neto),desc:P[0]?.desc||''}];
   const dif=Math.round(R.neto)-it.reduce((a,x)=>a+x.v,0);if(it.length)it[it.length-1].v+=dif}
- else{const g={};for(const l of R.lines){if(!(l.v>0))continue;const d=l.grupo||l.d;g[d]=(g[d]||0)+l.v}it=Object.entries(g).map(([d,v])=>({d,c:'',v:Math.round(d==='Mecanizado CNC'?v:v*k)}))}
+ else{const g={},sg=new Set();for(const l of R.lines){if(!(l.v>0))continue;const d=l.grupo||l.d;g[d]=(g[d]||0)+l.v;if(l.sg)sg.add(d)}it=Object.entries(g).map(([d,v])=>({d,c:'',v:Math.round(sg.has(d)?v:v*k)}))}
  if(n(cfg.cnc.iva))it.push({d:`IVA ${num(cfg.cnc.iva)} %`,c:'',v:Math.round(R.iva)});return it}
 function parseLibre(t){return t.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>{let v=0,c='';
   const mv=/(?:[-–:]\s*)?\$?\s*(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)\s*(?:pesos)?\s*$/i.exec(s);
