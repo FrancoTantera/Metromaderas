@@ -19,3 +19,6 @@ _to_delete/
 
 # graphify: the graph lives in the private working-files/internal/graphify-out; never commit it here
 /graphify-out
+
+# proyectos de clientes guardados por el servidor compartido: nunca a GitHub
+/proyectos/
