@@ -62,15 +62,14 @@ versión 0.4.2, con lo del taller agregado encima.
     Administración o Diseño CNC sin sesión mandan a la portada y, al entrar, vuelven a donde iban.
   - En la **versión web** la contraseña la controla el navegador: frena al que no la sabe, no a alguien
     que sepa usar las herramientas del navegador.
-  - **Varias PCs**: `Iniciar Lamina Metromaderas (Windows).bat` atiende sólo a la PC donde se abre. Para
-    que entren las demás PCs del taller, abrí en la PC principal
-    `Iniciar Lamina Metromaderas - red del taller (Windows).bat`: muestra la dirección
-    (`http://192.168.x.x:8000/admin`) que se escribe en las otras. Windows puede preguntar por el
-    firewall: permití el acceso en redes privadas.
-  - **Se actualiza solo**: los dos arrancadores, al abrirse, se fijan en GitHub si hay una versión nueva
-    y la copian encima (`actualizar-metromaderas.ps1`). No tocan `working-files` (clientes, presupuestos,
-    trabajos) ni los propios `.bat`. Sin internet arranca con la versión que ya está. Para tomar un cambio:
-    cerrar la ventana negra y volver a abrir el arrancador; las otras PCs sólo recargan la página.
+  - **Varias PCs**: `Iniciar METROMADERAS (Windows).bat` abre el programa en la PC principal y lo deja
+    abierto para las demás: muestra la dirección (`http://192.168.x.x:8000/admin`) que se escribe en las
+    otras. Windows puede preguntar por el firewall: permití el acceso en redes privadas.
+  - **Se actualiza solo**: el arrancador, al abrirse, se fija en GitHub si hay una versión nueva y la copia
+    encima (`actualizar-metromaderas.ps1`), incluido el propio arrancador (si cambió, se vuelve a abrir solo).
+    No toca `working-files` (clientes, presupuestos, sueldos, gastos) ni `proyectos`. Sin internet arranca
+    con la versión que ya está. Para tomar un cambio: cerrar la ventana negra y volver a abrir el
+    arrancador; las otras PCs sólo recargan la página (Ctrl+F5).
 - **Diseño CNC** (`http://localhost:8000`): Lamina, con el **Mueble paramétrico** en *Technique*:
   medidas, fondo, techo, zócalo, divisiones, estantes, puertas y unión tarugo, minifix, confirmat o
   **Genifix** (todo de cara, sin agujeros de canto).
@@ -84,8 +83,9 @@ versión web lo de Administración queda guardado en ese navegador: bajá la cop
 
 ## Instalar y abrir en la PC del taller (Windows)
 
-1. Copiá esta carpeta entera a la PC, por ejemplo a `C:\Metromaderas\Lamina`.
-2. Doble clic en **`Iniciar Lamina Metromaderas (Windows).bat`**.
+1. Copiá esta carpeta entera a la PC, por ejemplo a `C:\Metromaderas` (una sola vez; después se
+   actualiza sola). Si había una instalación anterior, copiá su carpeta `working-files` adentro.
+2. Doble clic en **`Iniciar METROMADERAS (Windows).bat`**.
    - La primera vez pregunta si instala **uv** (respondé `s`) y baja Python y las librerías.
      Tarda unos 10 minutos y necesita internet. Las veces siguientes arranca en segundos.
 3. Se abre el navegador en `http://localhost:8000`. Dejá abierta la ventana negra mientras lo usás;

@@ -1,59 +1,73 @@
 @echo off
-rem METROMADERAS - servidor compartido para la red de la oficina.
-rem Doble clic en la computadora PRINCIPAL. Corre la app desde ESTA carpeta (con tus modificaciones) y guarda los
-rem proyectos en la carpeta "proyectos" de aqui al lado. Cualquier otra computadora de la misma red abre la direccion
-rem que se muestra abajo y ve los mismos proyectos. Cerrar esta ventana apaga la app para todos.
-title METROMADERAS - servidor
+rem METROMADERAS - doble clic para abrir. Es el unico arrancador que hace falta.
+rem 1) Se actualiza solo desde GitHub (sin tocar working-files: clientes, presupuestos, sueldos, gastos).
+rem 2) Abre el programa en esta PC y lo deja abierto para las otras PCs de la red del taller.
+rem Cerrar esta ventana apaga el programa para todos.
+title METROMADERAS
 cd /d "%~dp0"
+if not exist "%~dp0pyproject.toml" (
+  echo.
+  echo Este archivo esta solo, sin el resto del programa.
+  echo Pasa cuando se abre desde adentro del zip sin descomprimirlo. Hace clic derecho en el zip,
+  echo "Extraer todo", y abri este archivo desde la carpeta extraida.
+  echo.
+  pause
+  exit /b 1
+)
 setlocal enabledelayedexpansion
 
 where uv >nul 2>nul
-if errorlevel 1 (
-  set "PATH=%USERPROFILE%\.local\bin;%PATH%"
-)
+if errorlevel 1 if exist "%USERPROFILE%\.local\bin\uv.exe" set "PATH=%USERPROFILE%\.local\bin;%PATH%"
 where uv >nul 2>nul
 if errorlevel 1 (
   echo.
-  echo La app necesita "uv", una herramienta que descarga Python y las librerias.
-  echo Se instala en tu carpeta de usuario.
+  echo El programa necesita "uv": una herramienta chica que baja Python y las librerias.
+  echo Se instala en tu carpeta de usuario, no toca el resto de la PC.
   echo.
   set /p yn="Instalar uv ahora? [s/N] "
   if /i not "!yn!"=="s" (
-    echo No se instalo nada. Podes instalar uv desde https://docs.astral.sh/uv/
+    echo No se instalo nada. Podes instalar uv a mano desde https://docs.astral.sh/uv/
     pause
     exit /b 1
   )
   powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex"
   set "PATH=%USERPROFILE%\.local\bin;%PATH%"
-  where uv >nul 2>nul || (
+  where uv >nul 2>nul
+  if errorlevel 1 (
     echo No se pudo instalar uv. Instalalo desde https://docs.astral.sh/uv/ y volve a abrir este archivo.
     pause
     exit /b 1
   )
 )
 
+echo Buscando si hay una version nueva de Metromaderas...
+rem Todo en una linea: si la actualizacion cambio este mismo archivo, se abre el nuevo y este se cierra.
+if exist "%~dp0actualizar-metromaderas.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0actualizar-metromaderas.ps1" "%~f0" & if errorlevel 3 (start "" "%~f0" & exit)
+echo.
+echo Preparando el programa. La primera vez baja Python y las librerias: puede tardar
+echo unos 10 minutos. Despues arranca rapido.
+uv sync --python 3.12 --extra cad
+if errorlevel 1 (
+  echo.
+  echo No se pudo preparar el programa. Revisa la conexion a internet y volve a intentar.
+  pause
+  exit /b 1
+)
+
 if not exist "proyectos" mkdir "proyectos"
 set "LAMINA_LIBRARY=%~dp0proyectos"
 set "LAMINA_TTL_HOURS=0"
-set "WEB_CONCURRENCY=2"
-
-set "IP="
-for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.InterfaceAlias -notmatch 'vEthernet|VirtualBox|VMware|Loopback' } | Select-Object -First 1).IPAddress"`) do set "IP=%%i"
 
 echo.
-echo Preparando la app. La primera vez descarga Python y las librerias: puede tardar unos minutos.
-echo.
 echo ================================================================
-echo   En ESTA computadora:   http://localhost:8000
-echo   En la OTRA computadora: http://%COMPUTERNAME%:8000
-if defined IP echo                      o bien: http://!IP!:8000
-echo   Proyectos guardados en: %~dp0proyectos
+echo   En ESTA PC se abre solo: http://localhost:8000
+echo   Desde las otras PCs del taller:
+for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do for /f "tokens=*" %%b in ("%%a") do echo      http://%%b:8000/admin
+echo   Si Windows pregunta por el firewall, permiti el acceso en redes privadas.
+echo   Deja esta ventana abierta mientras se use el programa.
 echo ================================================================
-echo   Si Windows pregunta por el firewall, marca "Redes privadas" y Permitir.
-echo   Deja esta ventana abierta mientras se use la app.
 echo.
-start "" cmd /c "timeout /t 8 >nul & start http://localhost:8000"
-uv run --no-dev --python 3.12 uvicorn web.app:app --host 0.0.0.0 --port 8000
+uv run --python 3.12 --extra cad lamina3d --red
 echo.
-echo La app se detuvo. Si no fuiste vos, copia el error de arriba.
+echo El programa se cerro. Si no fuiste vos, copia las lineas de arriba y mandamelas.
 pause
