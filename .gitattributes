@@ -2,5 +2,3 @@
 # line "#!/bin/sh\r", which fails with "bad interpreter". Keep them LF wherever they are checked out.
 *.sh text eol=lf
 *.command text eol=lf
-# Windows cmd reads .bat files most reliably with CRLF.
-*.bat text eol=crlf
