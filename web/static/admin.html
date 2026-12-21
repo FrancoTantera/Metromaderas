@@ -507,7 +507,7 @@ const chk=(fk,v)=>`<input type="checkbox" data-fk="${fk}"${v?' checked':''} aria
 const matOpts=()=>cfg.materials.map(m=>[m.id,m.nombre]);
 const finOpts=()=>[['','—'],...cfg.finishes.map(f=>[f.id,f.nombre])];
 const toolOpts=(f)=>cfg.tools.filter(f||(()=>true)).map(t=>[t.t,`T${t.t} ${t.nombre}`]);
-function etab(list,cols,rows){cols=cols.filter(c=>!c.priv||ROL.admin);return`<div class="scroll"><table class="et"><thead><tr>${cols.map(c=>`<th>${c.l}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr${list==='materials'&&!mesaOk(r)?' class="malmesa"':''}>${cols.map(c=>{const fk=`${list}|${i}|${c.k}`;return`<td>${c.t==='sel'?sel(fk,r[c.k],c.o(),c.num):c.t==='chk'?chk(fk,r[c.k]):inp(fk,r[c.k],c.t==='n',c.cls||'',c.l)}</td>`}).join('')}<td><button class="x" data-del="${list}|${i}" aria-label="Borrar fila">✕</button></td></tr>`).join('')}</tbody></table></div>`}
+function etab(list,cols,rows){cols=cols.filter(c=>!c.priv||ROL.admin);return`<div class="scroll"><table class="et"><thead><tr>${cols.map(c=>`<th>${c.l}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr${list==='materials'&&!mesaOk(r)?' class="malmesa"':''}>${cols.map(c=>{const fk=`${list}|${i}|${c.k}`;return`<td>${c.t==='sel'?sel(fk,c.v?c.v(r):r[c.k],c.o(),c.num):c.t==='chk'?chk(fk,r[c.k]):inp(fk,r[c.k],c.t==='n',c.cls||'',c.l)}</td>`}).join('')}<td><button class="x" data-del="${list}|${i}" aria-label="Borrar fila">✕</button></td></tr>`).join('')}</tbody></table></div>`}
 
 const LQ=p=>String(p.caras)+(p.cantos?'c':'');
 const LQO=[['0','Sin laca'],['1','1 cara'],['1c','1 cara + cantos'],['2','2 caras'],['2c','2 caras + cantos']];
@@ -536,7 +536,7 @@ function rPiezas(){$('#ejemplo').textContent=proj.ejemplo?'Esto es un ejemplo co
   (proj.piezas.length?'<p class="hint">Veta tildada: la pieza no se gira al acomodarla en la placa.</p>':'');
  $('#undo').hidden=!undoBuf}
 function rExtras(){const H=cfg.herrajes||[],tot=proj.extras.reduce((a,e)=>a+n(e.monto),0);
- $('#extrasP').innerHTML=`<h2>Extras</h2><p class="sub">Herrajes, flete, colocación… Se suman al presupuesto.</p>${proj.extras.length?etab('extras',[{k:'desc',l:'Concepto',cls:'w'},{k:'monto',l:'Monto',t:'n',priv:1}],proj.extras):'<p class="muted">Sin extras.</p>'}
+ $('#extrasP').innerHTML=`<h2>Extras</h2><p class="sub">Herrajes, flete, colocación… Se suman al presupuesto a costo, sin ganancia. Si el presupuesto se aprueba, cada extra entra en Gastos con su rubro.</p>${proj.extras.length?etab('extras',[{k:'desc',l:'Concepto',cls:'w'},{k:'rubro',l:'Rubro en Gastos',t:'sel',o:()=>RUBROS.filter(r=>r[0]!=='sueldos'),v:e=>e.rubro||rubroDe(e.desc),priv:1},{k:'monto',l:'Monto',t:'n',priv:1}],proj.extras):'<p class="muted">Sin extras.</p>'}
  <div class="row"><button data-add="extras">+ Extra</button>${H.length?`<select id="exH" aria-label="Agregar un herraje" style="width:auto"><option value="">+ Herraje de la lista…</option>${H.map((h,i)=>`<option value="${i}">${esc((h.marca?h.marca+' ':'')+h.nombre)}</option>`).join('')}</select>`:''}${(cfg.cantos||[]).length?`<select id="exC" aria-label="Agregar canto" style="width:auto"><option value="">+ Canto de la lista…</option>${cfg.cantos.map((c,i)=>`<option value="${i}">${esc(c.nombre)}</option>`).join('')}</select>`:''}${proj.extras.length?`<span class="tag priv">Total extras ${money(tot)}</span>`:''}</div>`}
 function rPlacas(){const tp=!!rPlacas.tp;let h=`<div class="row" style="margin:0 0 4px;justify-content:space-between"><p class="hint" style="margin:0">Las placas que hay que comprar para este trabajo. El corte y el código G los prepara Diseño CNC.</p><label class="row" style="margin:0;font:400 14px Jost"><input type="checkbox" id="showTp"${tp?' checked':''}> Ver recorrido de la fresa</label></div>`;
  if(R.N.orphan.length)h+=`<div class="warn">Piezas con un material que ya no existe: ${esc(R.N.orphan.join(', '))}.</div>`;
@@ -590,9 +590,22 @@ function renderAll(keepFocus){const fk=keepFocus&&document.activeElement?.datase
 
 
 /* ---------- resumen: ingresos, egresos y cómo va el taller, por semana, mes o año ---------- */
-const RUBROS=[['materiales','Placas y materiales'],['laca','Laca y pintura'],['herrajes','Herrajes'],['sueldos','Sueldos'],['alquiler','Alquiler y servicios'],['maquinas','Herramientas y mantenimiento'],['otros','Otros']];
+const RUBROS=[['materiales','Placas y materiales'],['laca','Laca y pintura'],['herrajes','Herrajes'],['servicios','Flete, colocación y servicios'],['sueldos','Sueldos'],['alquiler','Alquiler, luz y gas'],['maquinas','Herramientas y mantenimiento'],['otros','Otros']];
 // colores por entidad (no por puesto): validados sobre el panel oscuro (#353535) con el validador de paletas
-const SER=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef'];
+const SER=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'];
+const RCOL={materiales:0,laca:1,herrajes:2,sueldos:3,alquiler:4,maquinas:5,otros:6,servicios:7};   // cada rubro conserva su color
+const rubroLbl=k=>(RUBROS.find(r=>r[0]===k)||RUBROS.find(r=>r[0]==='otros'))[1];
+// el rubro de un extra, adivinado por el texto (se puede cambiar en Pedido → Extras)
+function rubroDe(t){t=fold(t||'');
+ if(/flete|envio|traslad|transport|coloca|instala|mano de obra|armado|montaje|servicio|tercer|vidrier|marmoler|tapicer|cerrajer|electric|plomer|viatic|nafta|peaje/.test(t))return'servicios';
+ if(/herraj|bisagra|guia|corredera|tirador|manija|tornill|minifix|confirmat|perno|soporte|perfil|pata|piston|cerradura|expulsor|zocalo|led|cesto|canasto/.test(t))return'herrajes';
+ if(/laca|pintur|barniz|tinte|thinner|sellador|fondo/.test(t))return'laca';
+ if(/canto|placa|mdf|melamin|vidrio|espejo|marmol|piedra|granito|cuarzo|madera|terciad|fenol|aglomer|chapa|tela|cuero|mesada/.test(t))return'materiales';
+ return'otros'}
+// los extras de los presupuestos aprobados son gastos del taller: entran solos a Gastos, al día del presupuesto
+function gastosExtras(){const out=[];for(const p of Object.values(DB.presus)){if(p.estado!=='aprobado')continue;const L=p.extras||PROJS[p.projId]?.extras||[],cli=DB.clientes[p.clienteId]?.nombre||p.cliente||'';
+  L.forEach((e,i)=>{if(!(n(e.monto)>0))return;const t=new Date(fechaPre(p)),f=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;out.push({id:'x'+p.id+'_'+i,auto:p.id,fecha:f,rubro:e.rubro||rubroDe(e.desc),detalle:`${e.desc||'Extra'}${cli?' · '+cli:''}${p.nro?' (presupuesto N° '+p.nro+')':''}`,monto:n(e.monto)})})}
+ return out}
 const RS={modo:'mes',k:0,oc:new Set(),g:{fecha:'',rubro:'materiales',detalle:'',monto:''},s:{fecha:'',emp:'',sueldo:'',hx:'',vh:''}};
 // el personal del taller (se puede cambiar en cfg.empleados); cada pago de sueldo es un gasto del rubro Sueldos
 const EMPLEADOS=['Oscar','Sebastián','Leandro','Mariano','Valeria','Franco','Fabián','Gastón','Otto'];
@@ -609,7 +622,7 @@ function periodo(){const h=new Date();h.setHours(0,0,0,0);const f=(d,o)=>d.toLoc
 function resumenDatos(){const P=periodo(),en=t=>t>=P.a&&t<P.b,ps=Object.values(DB.presus),per=ps.filter(p=>en(fechaPre(p))),apr=per.filter(p=>p.estado==='aprobado');
  // lo cobrado va al día de cada pago; lo abonado antes de anotar pagos, al día del presupuesto
  let cobrado=0;for(const p of ps){const L=p.pagos||[],antes=n(p.abonado)-L.reduce((t,g)=>t+n(g.v),0);for(const g of L)if(en(g.f))cobrado+=n(g.v);if(antes>0&&en(fechaPre(p)))cobrado+=antes}
- const gs=Object.values(DB.gastos).filter(g=>en(diaMs(g.fecha))).sort((a,b)=>diaMs(b.fecha)-diaMs(a.fecha)),gastos=gs.reduce((t,g)=>t+n(g.monto),0);
+ const gs=[...Object.values(DB.gastos),...gastosExtras()].filter(g=>en(diaMs(g.fecha))).sort((a,b)=>diaMs(b.fecha)-diaMs(a.fecha)),gastos=gs.reduce((t,g)=>t+n(g.monto),0);
  const ventas=apr.reduce((t,p)=>t+n(p.total),0),tipo=k=>apr.filter(p=>tipoDe(DB.clientes[p.clienteId])===k).reduce((t,p)=>t+n(p.total),0);
  const cuenta=e=>per.filter(p=>p.estado===e).length,abonAp=apr.reduce((t,p)=>t+Math.min(n(p.total),n(p.abonado)),0);
  const dest={placas:0,mecanizado:0,laca:0,extras:0,gan:0,iva:0};let sinDet=0;
@@ -636,7 +649,7 @@ function rResumen(){const el=$('#resumen');if(!el||!VFIN.some(x=>$('#v-'+x).clas
  const firma=JSON.stringify([RS.modo,RS.k,[...RS.oc],DB.presus,DB.gastos,DB.clientes,new Date().toDateString()]);if(firma===rResumen.firma&&el.firstChild)return;rResumen.firma=firma;   // sin cambios: no se redibuja (no corta el hover)
  const D=resumenDatos(),res=D.cobrado-D.gastos,nPre=D.per.length,cant=v=>`${num(v,0)}`;
  const kp=(v,l,c='')=>`<div class="${c}"><b>${v}</b><span>${l}</span></div>`;
- const rub=RUBROS.map(([k,l],i)=>({k,l,v:D.gs.filter(g=>(g.rubro||'otros')===k).reduce((t,g)=>t+n(g.monto),0),c:SER[i]}));
+ const rub=RUBROS.map(([k,l])=>({k,l,v:D.gs.filter(g=>(g.rubro||'otros')===k).reduce((t,g)=>t+n(g.monto),0),c:SER[RCOL[k]]}));
  const cab=(t,sub)=>`<div class="rtop"><div><h2>${t}</h2><p class="sub">${sub}</p></div>
   <div class="rfil"><div class="seg" role="group" aria-label="Período">${[['semana','Semanal'],['mes','Mensual'],['año','Anual'],['todo','Todo']].map(([k,l])=>`<button data-rmodo="${k}" class="${RS.modo===k?'on':''}" aria-pressed="${RS.modo===k}">${l}</button>`).join('')}</div>
    ${RS.modo==='todo'?'':`<div class="rnav"><button data-rk="-1" aria-label="Período anterior">‹</button><b>${esc(D.P.lab)}</b><button data-rk="1" aria-label="Período siguiente"${RS.k>=0?' disabled':''}>›</button></div>`}</div></div>`;
@@ -669,10 +682,10 @@ function rResumen(){const el=$('#resumen');if(!el||!VFIN.some(x=>$('#v-'+x).clas
    ${empleados().concat(Object.keys(D.porEmp).filter(k=>!empleados().includes(k))).filter(k=>D.porEmp[k]).map(k=>{const e=D.porEmp[k];return`<tr><td><b>${esc(k)}</b></td><td class="num">${e.pagos}</td><td class="num">${money(e.sueldo)}</td><td class="num">${num(e.hx,1)} h</td><td class="num">${money(e.extras)}</td><td class="num">${money(e.total)}</td></tr>`}).join('')}
    <tr class="tot"><td>Total del período</td><td class="num">${D.sue.length}</td><td class="num">${money(D.sue.reduce((t,g)=>t+n(g.sueldo),0))}</td><td class="num">${num(D.sue.reduce((t,g)=>t+n(g.hx),0),1)} h</td><td class="num">${money(D.sue.reduce((t,g)=>t+n(g.hx)*n(g.vh),0))}</td><td class="num">${money(D.sue.reduce((t,g)=>t+n(g.monto),0))}</td></tr></tbody></table></div>`:'<p class="muted">No hay sueldos anotados en este período.</p>'}</div>
  `;
- $('#gastos').innerHTML=`<div class="panel">${cab('Gastos','Lo que sale del taller: compras de placas, laca, herrajes, sueldos, alquiler, luz, mantenimiento.')}
+ $('#gastos').innerHTML=`<div class="panel">${cab('Gastos','Lo que sale del taller: compras de placas, laca, herrajes, flete, sueldos, alquiler, luz, mantenimiento. Los extras de los presupuestos aprobados (flete, colocación, herrajes…) entran solos, con su rubro.')}
   <div class="gform"><label>Fecha<input type="date" id="gFecha" value="${esc(RS.g.fecha||today())}"></label><label>Rubro<select id="gRubro">${RUBROS.map(([k,l])=>`<option value="${k}"${RS.g.rubro===k?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
    <label class="w">Detalle<input id="gDet" value="${esc(RS.g.detalle)}" placeholder="Ej.: 4 placas MDF 18 en San Francisco"></label><label>Monto<input id="gMonto" inputmode="decimal" value="${esc(RS.g.monto)}" placeholder="0"></label><button class="pri" data-gadd="1">+ Gasto</button></div>
-  ${D.gs.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Fecha</th><th>Rubro</th><th>Detalle</th><th class="num">Monto</th><th></th></tr></thead><tbody>${D.gs.map(g=>`<tr><td>${esc(fFecha(g.fecha))}</td><td>${esc((RUBROS.find(r=>r[0]===g.rubro)||RUBROS[6])[1])}</td><td>${esc(g.detalle)}</td><td class="num">${money(n(g.monto))}</td><td><button class="x" data-gdel="${g.id}" aria-label="Borrar gasto">✕</button></td></tr>`).join('')}<tr class="tot"><td colspan="3">Total del período</td><td class="num">${money(D.gastos)}</td><td></td></tr></tbody></table></div>`:'<p class="muted">No hay gastos cargados en este período.</p>'}</div>`;
+  ${D.gs.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Fecha</th><th>Rubro</th><th>Detalle</th><th class="num">Monto</th><th></th></tr></thead><tbody>${D.gs.map(g=>`<tr><td>${esc(fFecha(g.fecha))}</td><td>${esc(rubroLbl(g.rubro))}</td><td>${esc(g.detalle)}${g.auto?' <span class="tag" title="Sale de los extras del presupuesto aprobado: se cambia en Pedido → Extras">extra del presupuesto</span>':''}</td><td class="num">${money(n(g.monto))}</td><td>${g.auto?'':`<button class="x" data-gdel="${g.id}" aria-label="Borrar gasto">✕</button>`}</td></tr>`).join('')}<tr class="tot"><td colspan="3">Total del período</td><td class="num">${money(D.gastos)}</td><td></td></tr></tbody></table></div>`:'<p class="muted">No hay gastos cargados en este período.</p>'}</div>`;
  el.querySelectorAll('.dona').forEach(enlazarDona)}
 /* ---------- torta 3D: al tocar una torta del Resumen se abre grande, con volumen; se gira arrastrando ---------- */
 const DONAS={};
@@ -934,7 +947,7 @@ function guardarEnClientes(){const nombre=proj.cliente.trim();if(!nombre){toast(
  let c=findCli(nombre);if(!c){c={id:uid(),nombre,tipo:d.tipo==='estudio'?'estudio':'particular',tel:d.tel,email:'',notas:'',alta:Date.now()};DB.clientes[c.id]=c}else if(d.tel&&!c.tel)c.tel=d.tel;
  const M=calcM2(),D=docData(),prev=d.presuId&&DB.presus[d.presuId];
  const rec={...D,id:prev?prev.id:uid(),clienteId:c.id,projId:proj.id,m2p:d.m2p.trim()?n(d.m2p):Math.round(M.p*100)/100,m2l:d.m2l.trim()?n(d.m2l):Math.round(R.L.m2*100)/100,
-  costos:costosDe(),m2placas:Math.round(M.placas*100)/100,placas:R.placas.map(p=>({mat:p.g.mat.nombre,cant:p.cant})),estado:prev?.estado||'enviado',abonado:n(prev?.abonado),creado:prev?.creado||Date.now(),guardado:Date.now(),mod:Date.now()};c.mod=Date.now();
+  costos:costosDe(),extras:proj.extras.filter(e=>n(e.monto)>0).map(e=>({desc:e.desc,monto:n(e.monto),rubro:e.rubro||rubroDe(e.desc)})),m2placas:Math.round(M.placas*100)/100,placas:R.placas.map(p=>({mat:p.g.mat.nombre,cant:p.cant})),estado:prev?.estado||'enviado',abonado:n(prev?.abonado),creado:prev?.creado||Date.now(),guardado:Date.now(),mod:Date.now()};c.mod=Date.now();
  DB.presus[rec.id]=rec;d.presuId=rec.id;proj.ejemplo=false;save('p');saveDB();rPres();rClientes();toast(prev?'Actualizado en la Cartera':'Guardado en la Cartera')}
 function cliStats(cid){const ps=Object.values(DB.presus).filter(p=>p.clienteId===cid).sort((a,b)=>(b.guardado||0)-(a.guardado||0)),cu=CL.cuenta==='todos'?ps:ps.filter(p=>p.estado==='aprobado'),s=k=>cu.reduce((t,p)=>t+n(p[k]),0);
  const abon=ps.reduce((t,p)=>t+n(p.abonado),0),saldo=ps.filter(p=>p.estado==='aprobado').reduce((t,p)=>t+Math.max(0,n(p.total)-n(p.abonado)),0);

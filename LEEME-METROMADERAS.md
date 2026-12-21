@@ -27,7 +27,9 @@ versión 0.4.2, con lo del taller agregado encima.
     vendido, presupuestos aprobados/enviados/rechazados y cómo se reparte cada venta (placas, mecanizado, laca,
     extras, ganancia, IVA), más **Falta cobrar**: los clientes que deben, a hoy, con teléfono y hace cuánto.
   - *Sueldos* y *Gastos* (pestañas del header, sólo administración, con el mismo filtro de período): en Sueldos
-    se anota cada pago por empleado con las horas extra; en Gastos, fecha, rubro, detalle y monto. Lo cobrado cuenta
+    se anota cada pago por empleado con las horas extra; en Gastos, fecha, rubro, detalle y monto. Los **extras** de los
+    presupuestos aprobados (flete, colocación, herrajes…) entran solos a Gastos con su rubro, que se adivina del
+    texto y se cambia en Pedido → Extras (si se cambia después de guardar, tocar «Actualizar en Cartera»). Lo cobrado cuenta
     el día en que se anota el abonado en la Cartera; lo abonado antes de esta versión, el día del presupuesto.
   - *Precio de la placa* (Presupuesto → «Placa: se cobra»): por defecto **hasta el corte**: un corte recto
     pasando la última pieza; el retazo rectangular que queda del otro lado no se cobra (si es más chico que el
