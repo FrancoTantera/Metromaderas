@@ -212,6 +212,17 @@ async def refuse_oversize_bodies(request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def mm_sin_cache_vieja(request, call_next):
+    """Páginas y archivos de la app: el navegador pregunta siempre si cambiaron (si no, le contestan 304 y usa el suyo),
+    así después de una actualización nadie queda con la versión vieja guardada y no hace falta Ctrl+F5."""
+    r = await call_next(request)
+    p = request.url.path
+    if request.method == "GET" and (p in ("/", "/inicio", "/inicio/", "/admin", "/admin/") or p.startswith("/static/")):
+        r.headers["Cache-Control"] = "no-cache"
+    return r
+
+
 app.mount("/jobs", StaticFiles(directory=JOBS), name="jobs")
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
@@ -245,7 +256,8 @@ MM_KEYS = ("cfg", "projs", "estado", "clientes", "presus", "gastos")
 # "Franco" (rol todo) a las dos, y para los datos cuenta como administración. Es oculta: no figura en ninguna lista; se
 # entra eligiendo cualquiera de las otras dos y escribiendo su contraseña.
 # Las contraseñas no están escritas acá: sólo su huella (PBKDF2), la misma que usa la versión web en mm-login.js.
-# Las sesiones viven en memoria y la cookie dura lo que el navegador abierto: al reiniciar la app hay que volver a entrar.
+# Las sesiones se guardan en working-files/metromaderas/_sesiones.json (sólo la huella de cada cookie), así un reinicio
+# de la app (por ejemplo al actualizarse sola) no saca a nadie. La cookie dura lo que el navegador abierto.
 MM_PRIVADO = ("clientes", "presus", "gastos")
 MM_ROLES = ("admin", "taller", "todo")
 MM_SESIONES: dict[str, dict] = {}
@@ -274,10 +286,46 @@ def _mm_k(usuario: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", usuario.strip().lower()) if unicodedata.category(c) != "Mn")
 
 
+_MM_SES_DE: list = [None]          # de qué archivo se leyeron las sesiones guardadas (una vez por carpeta de datos)
+
+
+def _mm_tok(tok: str) -> str:
+    return hashlib.sha256(tok.encode()).hexdigest()
+
+
+def _mm_ses_cargar():
+    f = MM_DATA / "_sesiones.json"
+    if _MM_SES_DE[0] == f:
+        return
+    _MM_SES_DE[0] = f
+    try:
+        guardadas = json.loads(f.read_text(encoding="utf-8"))
+        if isinstance(guardadas, dict):
+            for k, v in guardadas.items():
+                MM_SESIONES.setdefault(k, v)
+    except (OSError, ValueError):
+        pass
+
+
+def _mm_ses_guardar():
+    import time
+    ahora = time.time()
+    for k in [k for k, v in MM_SESIONES.items() if v.get("hasta", 0) < ahora]:
+        MM_SESIONES.pop(k, None)
+    try:
+        MM_DATA.mkdir(parents=True, exist_ok=True)
+        t = MM_DATA / "_sesiones.json.tmp"
+        t.write_text(json.dumps(MM_SESIONES), encoding="utf-8")
+        t.replace(MM_DATA / "_sesiones.json")
+    except OSError:
+        pass
+
+
 def _mm_sesion(request: Request) -> dict | None:
     """Quién entró en este navegador: {usuario, rol}, o None."""
     import time
-    s = MM_SESIONES.get(request.cookies.get("mm_s", ""))
+    _mm_ses_cargar()
+    s = MM_SESIONES.get(_mm_tok(request.cookies.get("mm_s", "")))
     if not s or s["hasta"] < time.time():
         return None
     u = _mm_usuarios().get(s["clave"])
@@ -302,7 +350,9 @@ def _mm_entra(usuario: str, clave: str) -> str | None:
 def _mm_cookie(k: str, cuerpo: dict) -> Response:
     import time
     tok = base64.urlsafe_b64encode(os.urandom(24)).decode()
-    MM_SESIONES[tok] = {"clave": k, "hasta": time.time() + MM_HORAS * 3600}
+    _mm_ses_cargar()
+    MM_SESIONES[_mm_tok(tok)] = {"clave": k, "hasta": time.time() + MM_HORAS * 3600}
+    _mm_ses_guardar()
     r = Response(json.dumps(cuerpo), media_type="application/json")
     r.set_cookie("mm_s", tok, httponly=True, samesite="strict")     # sin max_age: se va al cerrar el navegador
     return r
@@ -324,6 +374,8 @@ def _mm_leer(key: str):
 
 
 def _mm_escribir(key: str, data):
+    import time
+    MM_ULTIMA_ESCRITURA[0] = time.time()
     MM_DATA.mkdir(parents=True, exist_ok=True)
     f = MM_DATA / f"{key}.json"
     if f.exists():                                      # una copia del anterior, por si algo sale mal
@@ -426,6 +478,68 @@ def mm_ping():
     return {"ok": True}
 
 
+# Actualización sola mientras la app está abierta. La versión que corre es la de .version-metromaderas (la escribe
+# actualizar-metromaderas.ps1). Con METROMADERAS_AUTOACTUALIZAR=1 (lo pone el arrancador), cada media hora se fija en
+# GitHub; si hay una nueva, espera a que nadie haya guardado nada por 10 minutos y sale con el código 75: el arrancador
+# se vuelve a abrir, baja la versión nueva y levanta la app. Las páginas ven que cambió la versión y se recargan solas.
+MM_RAIZ = HERE.parent
+MM_REPO = "FrancoTantera/Metromaderas"
+MM_ULTIMA_ESCRITURA = [0.0]
+MM_NUEVA = {"sha": ""}
+MM_REINICIO = 75
+
+
+def _mm_version_local() -> str:
+    try:
+        return (MM_RAIZ / ".version-metromaderas").read_text(encoding="ascii").strip()
+    except (OSError, ValueError):
+        return ""
+
+
+MM_VERSION = _mm_version_local() or f"dev-{os.getpid()}-{int(time.time())}"
+
+
+@app.get("/api/mm/version")
+def mm_version():
+    return {"version": MM_VERSION, "nueva": bool(MM_NUEVA["sha"])}
+
+
+def _mm_github_sha() -> str:
+    import urllib.request
+    req = urllib.request.Request(f"https://api.github.com/repos/{MM_REPO}/branches/metromaderas",
+                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "metromaderas-actualizador"})
+    with urllib.request.urlopen(req, timeout=20) as r:   # noqa: S310 — dirección fija de GitHub
+        return str(json.load(r)["commit"]["sha"])
+
+
+def _mm_vigia(cada: float = 1800, quieto: float = 600, primera: float = 120, salir=None):
+    """Busca versión nueva cada `cada` segundos; con una nueva, sale apenas pasan `quieto` segundos sin guardados."""
+    import time
+    salir = salir or (lambda: os._exit(MM_REINICIO))
+    time.sleep(primera)
+    ultima_busqueda = 0.0
+    while True:
+        ahora = time.time()
+        if not MM_NUEVA["sha"] and ahora - ultima_busqueda >= cada:
+            ultima_busqueda = ahora
+            try:
+                sha = _mm_github_sha()
+                if sha and sha != _mm_version_local():
+                    MM_NUEVA["sha"] = sha
+                    print("Hay una version nueva de Metromaderas: se instala sola cuando nadie este cargando datos.", flush=True)
+            except Exception:                                   # noqa: BLE001 — sin internet: se prueba más tarde
+                pass
+        if MM_NUEVA["sha"] and time.time() - MM_ULTIMA_ESCRITURA[0] >= quieto:
+            print("Instalando la version nueva de Metromaderas: vuelve en un minuto.", flush=True)
+            return salir()
+        time.sleep(60)
+
+
+def _mm_vigia_arrancar():
+    if os.environ.get("METROMADERAS_AUTOACTUALIZAR") == "1" and _mm_version_local():
+        threading.Thread(target=_mm_vigia, daemon=True, name="metromaderas-actualizador").start()
+
+
 @app.get("/api/mm/acceso")
 def mm_acceso(request: Request):
     s = _mm_sesion(request)
@@ -447,7 +561,9 @@ async def mm_entrar(request: Request):
 
 @app.post("/api/mm/salir")
 def mm_salir(request: Request):
-    MM_SESIONES.pop(request.cookies.get("mm_s", ""), None)
+    _mm_ses_cargar()
+    MM_SESIONES.pop(_mm_tok(request.cookies.get("mm_s", "")), None)
+    _mm_ses_guardar()
     r = Response(b'{"ok":true}', media_type="application/json")
     r.delete_cookie("mm_s")
     return r
@@ -1259,7 +1375,10 @@ def main():
     ap = argparse.ArgumentParser(prog="lamina3d", description="Lamina on this computer, at http://localhost:PORT")
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--red", action="store_true", help="Metromaderas: atender también a las otras PCs de la red del taller")
+    ap.add_argument("--sin-navegador", action="store_true", help="no abrir el navegador (al volver de una actualización)")
     a = ap.parse_args()
     port = a.port
-    threading.Timer(1, webbrowser.open, [f"http://localhost:{port}/inicio"]).start()
+    if not a.sin_navegador:
+        threading.Timer(1, webbrowser.open, [f"http://localhost:{port}/inicio"]).start()
+    _mm_vigia_arrancar()
     uvicorn.run(app, host="0.0.0.0" if a.red else "127.0.0.1", port=port)  # noqa: S104 — sólo con --red, para las PCs del taller

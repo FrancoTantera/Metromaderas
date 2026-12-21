@@ -56,7 +56,15 @@ tr.mecg td{color:#8d8d8d;font-style:italic}
 .cpGrid input{font-size:19px;padding:13px 14px}.cpGrid .w{grid-column:1/-1}.cpTipo{display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--muted)}.cpTipo .seg{display:flex;width:100%}.cpTipo .seg button{flex:1;white-space:nowrap;padding:13px 14px;font-size:17px}
 .cliRes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 34px;padding:16px 22px}.cliRes b{font-size:19px;color:#fff}.cliRes .cpl{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.cliRes button{margin-left:auto}
 body.sincli #pedCuerpo,body.sincli #kpis{display:none}
-.tabs{display:flex;gap:4px;width:100%;overflow-x:auto;margin-top:4px}
+.tabs{display:flex;gap:4px;width:100%;overflow-x:auto;margin-top:4px;position:relative}
+/* el selector naranja se desliza de una pestaña a otra y, al llegar, se enciende con una lucecita */
+.tabs.ind a{position:relative;z-index:1;transition:color .2s}.tabs.ind a.on{background:transparent;transition:color .2s .3s}.tabs.ind a i{transition:border-color .2s}.tabs.ind a.on i{transition:border-color .2s .3s}
+.tabind{position:absolute;z-index:0;left:0;top:0;width:0;height:0;background:var(--or);border-radius:10px 10px 0 0;pointer-events:none;overflow:hidden;transition:transform .45s cubic-bezier(.65,0,.25,1),width .45s cubic-bezier(.65,0,.25,1),height .45s,opacity .2s}
+.tabind::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 25%,rgb(255 255 255/.8) 50%,transparent 75%);transform:translateX(-130%);opacity:0}
+.tabind.luz{animation:tabluz .8s ease-out}.tabind.luz::after{animation:tabbrillo .8s ease-out}
+@keyframes tabluz{0%{filter:brightness(1);box-shadow:0 0 0 0 rgb(255 147 30/0)}30%{filter:brightness(1.25);box-shadow:0 0 18px 2px rgb(255 147 30/.7)}100%{filter:brightness(1);box-shadow:0 0 0 0 rgb(255 147 30/0)}}
+@keyframes tabbrillo{0%{transform:translateX(-130%);opacity:1}100%{transform:translateX(130%);opacity:0}}
+@media(prefers-reduced-motion:reduce){.tabind{transition:none}.tabind.luz,.tabind.luz::after{animation:none}}
 .tabs a{flex:none;display:flex;align-items:center;gap:8px;padding:10px 18px 12px;color:#e8e8e8;text-decoration:none;font:500 17px Jost;border-radius:10px 10px 0 0}
 .tabs a i{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;font:600 13px "Nunito Sans"}
 .tabs a.on{background:var(--or);color:var(--orink)}.tabs a.on i{border-color:var(--orink)}
@@ -1064,6 +1072,9 @@ async function srvFlush(){for(const k in SRV.t)clearTimeout(SRV.t[k]);await Prom
 const hora=x=>Math.max(n(x?.mod),n(x?.fecha),n(x?.guardado));
 const newer=(a,b)=>{const o={...a};for(const id in b)if(!o[id]||hora(b[id])>=hora(o[id]))o[id]=b[id];return o};
 const editando=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='file'};
+// mm-login.js: con una versión nueva, la página se recarga sola sólo si no hay nada a medio guardar ni una ventana abierta
+function mmPuedeRecargar(){return !saveT&&!Object.keys(SRV.pend).length&&!editando()&&!document.querySelector('.ov.on')}
+async function mmAntesDeRecargar(){if(saveT){clearTimeout(saveT);flush()}await srvFlush()}
 // Traer lo que cargaron las otras PCs (botón Actualizar, al volver a la pestaña y cada 20 s si no se está escribiendo).
 async function traer(){if(!SRV.ok||traer.va)return;traer.va=true;
  try{if(saveT){clearTimeout(saveT);flush()}await srvFlush();
@@ -1260,7 +1271,18 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#ov').classList.
 $('#bNuevo').onclick=()=>{proj=normProj({nombre:'Trabajo nuevo',piezas:[],extras:[],chat:[{role:'assistant',text:'Trabajo nuevo.'}]});undoBuf=null;$('#ov').classList.remove('on');save('p');renderAll();location.hash='pedido'};
 $('#bDup').onclick=()=>{proj={...clone(proj),id:uid(),nombre:proj.nombre+' (copia)'};proj.doc.nro='';proj.doc.presuId='';$('#ov').classList.remove('on');save('p');renderAll()};
 const VIEWS=['pedido','corte','presupuesto','clientes','resumen','sueldos','gastos','ajustes'];let PIDE='',ANTES='pedido';
-function route(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'pedido';if(!ROL.admin&&(v==='presupuesto'||v==='clientes'||VFIN.includes(v))){if(!ROL.listo)v='pedido';else{PIDE=v;pedirClave();v=VIEWS.includes(ANTES)&&ANTES!==PIDE?ANTES:'pedido';if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}}ANTES=v;document.body.dataset.vista=v;document.querySelectorAll('.mmbar .mmnav .tab').forEach(t=>{const tv=t.dataset.vista,adm=t.closest('.mmgrp');if(tv||adm)t.classList.toggle('on',tv?tv===v:(v!=='clientes'&&!VFIN.includes(v)))});for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);if(VFIN.includes(v))rResumen();document.querySelectorAll('.tabs a').forEach(a=>{const on=a.hash==='#'+v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+function route(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'pedido';if(!ROL.admin&&(v==='presupuesto'||v==='clientes'||VFIN.includes(v))){if(!ROL.listo)v='pedido';else{PIDE=v;pedirClave();v=VIEWS.includes(ANTES)&&ANTES!==PIDE?ANTES:'pedido';if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}}ANTES=v;document.body.dataset.vista=v;document.querySelectorAll('.mmbar .mmnav .tab').forEach(t=>{const tv=t.dataset.vista,adm=t.closest('.mmgrp');if(tv||adm)t.classList.toggle('on',tv?tv===v:(v!=='clientes'&&!VFIN.includes(v)))});for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);if(VFIN.includes(v))rResumen();document.querySelectorAll('.tabs a').forEach(a=>{const on=a.hash==='#'+v;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});tabInd(true)}
+// el selector naranja de las pestañas: se mueve a la pestaña nueva y, cuando llega, una lucecita la recorre
+function tabInd(anim){const nav=$('.tabs');if(!nav)return;let ind=nav.querySelector('.tabind');
+ if(!ind){ind=document.createElement('span');ind.className='tabind';ind.setAttribute('aria-hidden','true');nav.prepend(ind);nav.classList.add('ind')}
+ const a=nav.querySelector('a.on');if(!a||!a.offsetWidth){ind.style.opacity=0;ind.dataset.v='';return}
+ const prev=ind.dataset.v,mover=anim&&!!prev&&prev!==a.hash&&ind.style.opacity!=='0'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!mover)ind.style.transition='none';
+ Object.assign(ind.style,{opacity:1,width:a.offsetWidth+'px',height:a.offsetHeight+'px',top:a.offsetTop+'px',transform:`translateX(${a.offsetLeft}px)`});
+ if(!mover){void ind.offsetWidth;ind.style.transition=''}
+ ind.dataset.v=a.hash;clearTimeout(ind._t);
+ if(mover){ind.classList.remove('luz');ind._t=setTimeout(()=>{void ind.offsetWidth;ind.classList.add('luz');ind._t=setTimeout(()=>ind.classList.remove('luz'),850)},420)}}
+addEventListener('resize',()=>tabInd(false));document.fonts?.ready.then(()=>tabInd(false));
 window.addEventListener('hashchange',()=>{route();renderAll()});
 window.__mm={get cfg(){return cfg},get proj(){return proj},get DB(){return DB}};   // para las pruebas
 lsLoad();aplicarRol();renderAll();route();srvInit();

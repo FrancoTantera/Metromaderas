@@ -68,8 +68,10 @@ versión 0.4.2, con lo del taller agregado encima.
   - **Se actualiza solo**: el arrancador, al abrirse, se fija en GitHub si hay una versión nueva y la copia
     encima (`actualizar-metromaderas.ps1`), incluido el propio arrancador (si cambió, se vuelve a abrir solo).
     No toca `working-files` (clientes, presupuestos, sueldos, gastos) ni `proyectos`. Sin internet arranca
-    con la versión que ya está. Para tomar un cambio: cerrar la ventana negra y volver a abrir el
-    arrancador; las otras PCs sólo recargan la página (Ctrl+F5).
+    con la versión que ya está. **Con el programa abierto** también: cada media hora se fija en GitHub y,
+    si hay una versión nueva, espera a que nadie haya guardado nada por 10 minutos, se reinicia solo y
+    las páginas de todas las PCs se recargan solas (nadie tiene que volver a entrar). Diseño CNC sólo
+    avisa con un cartel «Recargar ahora», para no perder un modelo abierto.
 - **Diseño CNC** (`http://localhost:8000`): Lamina, con el **Mueble paramétrico** en *Technique*:
   medidas, fondo, techo, zócalo, divisiones, estantes, puertas y unión tarugo, minifix, confirmat o
   **Genifix** (todo de cara, sin agujeros de canto).

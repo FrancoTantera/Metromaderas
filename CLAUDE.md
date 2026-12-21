@@ -37,8 +37,9 @@ programador. Pasos cortos y numerados cuando tenga que hacer algo.
 
 No hace falta mandar zip ni explicar cómo instalar: **las PCs del taller se actualizan solas**. El arrancador
 `Iniciar METROMADERAS (Windows).bat` corre `actualizar-metromaderas.ps1`, que baja de GitHub lo último de la rama
-`metromaderas` y lo copia encima sin tocar `working-files` ni `proyectos`. Al dueño le alcanza con cerrar la
-ventana negra y volver a abrir el arrancador.
+`metromaderas` y lo copia encima sin tocar `working-files` ni `proyectos`. Además, con la app abierta, `web/app.py` (`_mm_vigia`)
+se fija cada media hora en GitHub y se reinicia sola (código 75, el arrancador la vuelve a abrir) cuando hace 10
+minutos que nadie guarda; las páginas se recargan solas (`mm-login.js`). El dueño no tiene que hacer nada.
 
 ## Lo que nunca se hace
 

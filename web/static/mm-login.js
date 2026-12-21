@@ -240,3 +240,49 @@ html.mm-fuera .mmbar .mmnav,html.mm-fuera .mmbar .mmcta:not(.mmentrar),html.mm-f
     chip(); tapa.remove(); fin(MM);
   })();
 })();
+
+/* Versión nueva: cuando la app del taller se actualiza sola, cada página lo nota (pregunta cada 30 s) y se recarga
+   sola en cuanto no hay nadie escribiendo ni nada sin guardar. Diseño CNC sólo avisa, porque puede tener un modelo
+   abierto: ahí se recarga con el botón. En la versión web (sin la app del taller) no hace nada. */
+(() => {
+  const API = new URL('../api/mm/', document.currentScript.src).href;
+  const cnc = !document.getElementById('cintas') && !/\/(admin|inicio)\/?$/.test(location.pathname);
+  let v0 = null, nueva = false, ultTecla = 0, aviso = null;
+  addEventListener('keydown', () => { ultTecla = Date.now() }, true);
+  addEventListener('input', () => { ultTecla = Date.now() }, true);
+  const quieto = () => {
+    const a = document.activeElement, escribe = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox' && a.value;
+    const pagina = typeof window.mmPuedeRecargar === 'function' ? window.mmPuedeRecargar() : true;
+    return !escribe && Date.now() - ultTecla > 8000 && pagina && !document.querySelector('.ov.on, dialog[open]');
+  };
+  function avisar() {
+    if (aviso) return;
+    aviso = document.createElement('div');
+    aviso.setAttribute('role', 'status');
+    aviso.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#ff931e;color:#1d1d1d;font:500 15px Jost,system-ui,sans-serif;padding:10px 12px 10px 16px;border-radius:10px;box-shadow:0 6px 24px rgb(0 0 0/.35);display:flex;gap:12px;align-items:center';
+    aviso.innerHTML = `<span>Hay una versión nueva del programa.${cnc ? '' : ' Se recarga sola cuando dejes de escribir.'}</span>`;
+    const b = document.createElement('button');
+    b.textContent = 'Recargar ahora';
+    b.style.cssText = 'font:600 14px Jost,system-ui,sans-serif;border:0;border-radius:7px;padding:6px 12px;background:#1d1d1d;color:#fff;cursor:pointer';
+    b.onclick = () => recargar(true);
+    aviso.appendChild(b); document.body.appendChild(aviso);
+  }
+  async function recargar(ya) {
+    if (!ya && (cnc || !quieto())) return;
+    try { if (typeof window.mmAntesDeRecargar === 'function') await window.mmAntesDeRecargar() } catch (e) {}
+    location.reload();
+  }
+  async function ver() {
+    try {
+      const r = await fetch(API + 'version', {cache: 'no-store'});
+      if (!r.ok) return;
+      const j = await r.json();
+      if (!j || !j.version) return;
+      if (v0 === null) { v0 = j.version; return }
+      if (j.version !== v0) nueva = true;
+    } catch (e) { return }                       // el servidor se está reiniciando: se prueba en un rato
+    if (nueva) { avisar(); recargar(false) }
+  }
+  ver(); setInterval(ver, 30000);
+  setInterval(() => { if (nueva) recargar(false) }, 3000);
+})();
