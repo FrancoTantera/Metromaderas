@@ -6,7 +6,7 @@ versión 0.4.2, con lo del taller agregado encima.
 ## Las pantallas
 
 - **Inicio** (`http://localhost:8000/inicio`, la que abre el arrancador): la portada, con el titular, la
-  madera animada (al mover el mouse deja una estela de luz naranja que enciende la grilla de puntos) e «Iniciar sesión». Adentro, el header muestra sólo la parte de la cuenta (Administración,
+  fresa animada sobre tres haces de líneas que se estiran hacia el mouse cuando se acerca (y al mover el mouse deja una estela de luz naranja que enciende la grilla de puntos) e «Iniciar sesión». Adentro, el header muestra sólo la parte de la cuenta (Administración,
   con el «+» que abre sus secciones y «Trabajo nuevo», o Diseño CNC) y el cuadrado de la cuenta con «Salir».
 
 - **Administración** (`http://localhost:8000/admin`): pedido y piezas, placas a comprar, presupuesto,
