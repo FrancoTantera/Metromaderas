@@ -47,7 +47,9 @@ versión 0.4.2, con lo del taller agregado encima.
   - *Catálogo de San Francisco* (Ajustes): placas, **857 cantos** y **1901 herrajes** con rubro, marca y
     precio. «Agregar» los pasa a tus listas; un herraje con precio se suma en Extras pidiendo la cantidad.
   - *Mis cantos* (Ajustes → Placas y precios): **+ Canto** agrega uno a mano (nombre, medida y $ por metro) y
-    **Buscar canto en el catálogo** abre el catálogo ya en Cantos. Los de la lista se suman en Pedido → Extras.
+    **Buscar canto en el catálogo** abre el catálogo ya en Cantos.
+  - *Cantos de cada mueble* (Pedido → mueble → **+ Canto**, al lado de «+ Pieza»): elegís el canto de Mis cantos y
+    ponés los metros que lleva ese mueble. Se cobra metros × $ por metro y **lleva ganancia**, como las placas.
   - *Guardar en Cartera* suma el presupuesto a la ficha del cliente: cuánto gastó y cuántos m² de
     placa y de laca lleva consumidos. Se exporta a planilla (CSV para Excel) y a copia de seguridad.
   - Todo se guarda en esta PC, en `working-files\metromaderas`.
